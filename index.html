@@ -9,7 +9,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.m
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/controls/OrbitControls.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x171e29);
 const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,100);camera.position.set(5.2,3.7,8.8);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#view').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.78;document.querySelector('#view').appendChild(renderer.domElement);
 const mat=(c,r=.48,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const blue=mat(0x174b91),blueHi=mat(0x2869b2),navy=mat(0x102b50),red=mat(0xb52e38),redHi=mat(0xd4484d),white=mat(0xf0eee8),skin=mat(0xe6b998),black=mat(0x10151d,.24),steel=mat(0xc4d0dc,.3,.25),gold=mat(0xe0b95d,.35);
 const hero=new THREE.Group();scene.add(hero);
@@ -34,23 +34,26 @@ for(const s of [-1,1]){
  // tiny vinyl eye catchlight
  sphere(head,[s*.39-.035,.39,.842],[.025,.035,.012],white,24);
 }
-// Full sculpted Captain America cowl: crown, temples and jaw-side guards.
-const cap=add(new THREE.SphereGeometry(1,64,48,0,Math.PI*2,0,Math.PI*.98),blue,head);
-cap.position.set(0,.48,-.10);cap.scale.set(1.075,.99,.90);
-// Deep side panels descend beside the face, giving the helmet a full-head silhouette.
+// Captain America helmet rebuilt from a clean sculpt: rounded crown, open face,
+ // continuous side shells and a solid lower rear rim. No exposed human ears.
+const crown=add(new THREE.SphereGeometry(1,72,56,0,Math.PI*2,0,Math.PI*.56),blue,head);
+crown.position.set(0,.48,-.105);
+crown.scale.set(1.075,.99,.91);
+// Lower side shells follow the head down to the jaw without crossing the face.
 for(const s of [-1,1]){
- sphere(head,[s*.78,.30,.32],[.255,.61,.48],blue,56);
- sphere(head,[s*.73,-.04,.48],[.22,.32,.34],blueHi,48);
- // molded ear covers are part of the helmet, not skin ears
- cyl(head,[s*.965,.27,.05],.17,.17,.105,navy,48).rotation.z=Math.PI/2;
- cyl(head,[s*1.025,.27,.05],.125,.125,.045,blueHi,48).rotation.z=Math.PI/2;
+ sphere(head,[s*.79,.20,.28],[.255,.56,.48],blue,56);
+ sphere(head,[s*.73,-.16,.31],[.22,.25,.39],blue,48);
+ // Integrated circular helmet ear covers, fully blue and flush with the shell.
+ cyl(head,[s*.985,.22,.035],.165,.165,.09,navy,48).rotation.z=Math.PI/2;
+ cyl(head,[s*1.035,.22,.035],.125,.125,.045,blueHi,48).rotation.z=Math.PI/2;
 }
-// Reinforced brow follows the helmet front, not a tiny floating strip.
-const brow=box(head,[0,.88,.70],[1.66,.24,.25],blueHi);brow.rotation.x=-.08;
-box(head,[0,.72,.785],[1.48,.075,.13],navy);
-// White A emblem fixed to the front crown.
+// A thick curved brow joins both sides and clearly frames the face opening.
+const brow=box(head,[0,.57,.715],[1.64,.19,.235],blueHi);brow.rotation.x=-.07;
+box(head,[0,.445,.765],[1.48,.065,.13],navy);
+// White A badge sits on the forward crown.
 const A=new THREE.Shape();A.moveTo(-.22,0);A.lineTo(-.09,.40);A.lineTo(.09,.40);A.lineTo(.22,0);A.lineTo(.12,0);A.lineTo(.075,.13);A.lineTo(-.075,.13);A.lineTo(-.12,0);A.closePath();
-const emblem=add(new THREE.ExtrudeGeometry(A,{depth:.045,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),white,head);emblem.position.set(0,.91,.83);
+const emblem=add(new THREE.ExtrudeGeometry(A,{depth:.045,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),white,head);
+emblem.position.set(0,.91,.825);
 // Tiny lower-face nose and subtle mouth line, kept toy-like.
 sphere(head,[0,.05,.82],[.09,.105,.08],skin,32);
 box(head,[0,-.16,.80],[.18,.025,.025],mat(0x9b6e60));
@@ -106,9 +109,9 @@ function shieldAt(x,y,z,rot=0){if(shield.parent!==hero)hero.attach(shield);shiel
 attachBack();
 // Soft studio stage.
 const floor=add(new THREE.PlaneGeometry(100,100),mat(0x252d3a,.9),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-.01;
-scene.add(new THREE.HemisphereLight(0xe8f1ff,0x303846,1.35));
-const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-4,7,6);scene.add(key);
-const rim=new THREE.DirectionalLight(0x80baff,1.25);rim.position.set(5,4,-4);scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xcbd8ec,0x303846,.62));
+const key=new THREE.DirectionalLight(0xfff3df,1.05);key.position.set(-4,7,6);scene.add(key);
+const rim=new THREE.DirectionalLight(0x80baff,.42);rim.position.set(5,4,-4);scene.add(rim);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2.12,0);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=4.3;controls.maxDistance=13;controls.maxPolarAngle=Math.PI*.49;
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)};
