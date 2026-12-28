@@ -101,8 +101,8 @@ tube([[-.12,2.52, .91],[0,2.48,.98],[.12,2.52,.91]],.022,darkClay);
 const A=extrudeShape([[-.23,0],[-.09,.46],[.09,.46],[.23,0],[.10,0],[.055,.13],[-.055,.13],[-.10,0]],.09,white);A.position.set(-.23,3.72,.89);
 // Shield mounted on the LEFT forearm pivot, clear of the head.
 const shield=new THREE.Group();armPivots[0].add(shield);
-shield.position.set(-.43,-.70,.58);shield.rotation.set(-.08,-.10,-.30);shield.scale.set(.60,.60,.60);
-const disk=mesh(new THREE.SphereGeometry(.78,32,24),red,shield);disk.scale.set(1,1,.19);
+shield.position.set(-1.08,-.50,.48);shield.rotation.set(0,0,.35);shield.scale.set(.72,.72,.72);
+const disk=mesh(new THREE.CylinderGeometry(.78,.78,.15,28,1),red,shield);disk.rotation.x=Math.PI/2;
 for(const r of [.61,.43]){const ring=mesh(new THREE.TorusGeometry(r,.075,10,48),white,shield);ring.position.z=.105;}
 const innerRed=mesh(new THREE.TorusGeometry(.25,.055,10,48),red,shield);innerRed.position.z=.12;
 const shStar=extrudeShape(starPts,.075,white,shield,.018);shStar.position.set(0,0,.13);shStar.scale.set(.68,.68,1);
@@ -118,13 +118,14 @@ const animSelect=document.querySelector('#anim');let activeAnim='idle';animSelec
 const clock=new THREE.Clock();let animTime=0;
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.04);animTime+=dt;const t=animTime;
  const left=armPivots[0],right=armPivots[1];
- left.rotation.z=-.52;right.rotation.z=.52;
+ left.rotation.z=-.95;right.rotation.z=2.12;
  left.rotation.x=0;right.rotation.x=0;
- if(activeAnim==='idle'){left.rotation.z=-.52+Math.sin(t*1.8)*.035;right.rotation.z=.52-Math.sin(t*1.8)*.035;}
- if(activeAnim==='wave'){right.rotation.z=.52+Math.sin(t*5)*.65;right.rotation.x=Math.sin(t*5)*.18;}
- if(activeAnim==='punch'){right.rotation.z=.52-Math.max(0,Math.sin(t*3))*1.05;right.rotation.x=-.15;}
- if(activeAnim==='march'){left.rotation.z=-.52+Math.sin(t*5)*.35;right.rotation.z=.52-Math.sin(t*5)*.35;left.rotation.x=Math.sin(t*5)*.2;right.rotation.x=-Math.sin(t*5)*.2;}
- if(activeAnim==='jump'){const bounce=Math.max(0,Math.sin(t*3))*0.28;group.position.y=bounce;left.rotation.z=-.52-Math.sin(t*3)*.35;right.rotation.z=.52+Math.sin(t*3)*.35;}else group.position.y=0;
+ group.position.y=0;group.rotation.z=0;group.rotation.y=0;
+ if(activeAnim==='idle'){const breathe=Math.sin(t*2.2);left.rotation.z=-.95+breathe*.035;right.rotation.z=2.12-breathe*.045;group.position.y=.012+Math.sin(t*2.2)*.012;group.rotation.z=Math.sin(t*1.1)*.012;}
+ if(activeAnim==='wave'){right.rotation.z=2.12+Math.sin(t*4.2)*.38;right.rotation.x=Math.sin(t*4.2)*.12;left.rotation.z=-.95+Math.sin(t*2)*.025;}
+ if(activeAnim==='punch'){const hit=Math.pow(Math.max(0,Math.sin(t*2.2)),5);right.rotation.z=2.12-hit*.85;right.rotation.x=-hit*.20;group.rotation.y=Math.sin(t*2.2)*.045;}
+ if(activeAnim==='march'){left.rotation.z=-.95+Math.sin(t*3.6)*.18;right.rotation.z=2.12-Math.sin(t*3.6)*.18;left.rotation.x=Math.sin(t*3.6)*.12;right.rotation.x=-Math.sin(t*3.6)*.12;group.position.y=Math.abs(Math.sin(t*3.6))*.035;}
+ if(activeAnim==='jump'){const bounce=Math.max(0,Math.sin(t*2.6))*.22;group.position.y=bounce;left.rotation.z=-.95-Math.sin(t*2.6)*.12;right.rotation.z=2.12+Math.sin(t*2.6)*.12;}
  controls.update();renderer.render(scene,camera)});
 </script>
 </body></html>
