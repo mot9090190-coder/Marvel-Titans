@@ -12,8 +12,34 @@
 <div class="status" id="status">Загружаем модель и 16 встроенных анимаций…</div></aside>
 <div class="hint">Потяни для вращения · колесо / щипок для масштаба</div><canvas id="view"></canvas>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+const loadStage=document.querySelector('#loadstage'),loadBar=document.querySelector('#loadbar'),loadPercent=document.querySelector('#loadpercent'),loadBytes=document.querySelector('#loadbytes'),loadNote=document.querySelector('#loadnote'),reloadButton=document.querySelector('#reload');
+let loadFinished=false,receivedBytes=0;
+const assetUrl='./assets/captain-america-rig-base.glb';
+function fetchModel(){
+ loadStage.textContent='Загрузка файла модели…';
+ return fetch(assetUrl,{cache:'force-cache'}).then(async response=>{
+  if(!response.ok)throw new Error('Файл модели: HTTP '+response.status);
+  const total=Number(response.headers.get('content-length'))||0;
+  if(!response.body){const buf=await response.arrayBuffer();receivedBytes=buf.byteLength;updateProgress(receivedBytes,total||receivedBytes);return buf}
+  const reader=response.body.getReader(),chunks=[];
+  while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);receivedBytes+=value.byteLength;updateProgress(receivedBytes,total)}
+  const out=new Uint8Array(receivedBytes);let offset=0;for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.byteLength}return out.buffer;
+ });
+}
+function updateProgress(loaded,total){
+ const pct=total?Math.min(99,Math.round(loaded/total*100)):0;
+ loadBar.style.width=pct+'%';loadPercent.textContent=total?pct+'%':'ПОЛУЧЕНИЕ';loadBytes.textContent=(loaded/1048576).toFixed(2)+' МБ'+(total?' / '+(total/1048576).toFixed(2)+' МБ':'');
+}
+loadStage.textContent='Запуск 3D-движка и загрузка модели параллельно…';
+const modelPromise=fetchModel();
+const enginePromise=Promise.all([
+ import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'),
+ import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js')
+]);
+const [THREE,loaderModule,modelBuffer]=await Promise.all([enginePromise.then(([three,mod])=>({THREE:three,GLTFLoader:mod.GLTFLoader})),modelPromise]).then(([engine,buffer])=>[engine.THREE,engine.GLTFLoader,buffer]).catch(error=>{
+ loadFinished=true;loadStage.textContent='Не удалось начать загрузку';loadPercent.textContent='ОШИБКА';loadNote.textContent=error.message||'Проверь интернет-соединение';reloadButton.hidden=false;document.querySelector('#status').textContent='Ошибка загрузки';throw error;
+});
+const GLTFLoader=loaderModule;
 const canvas=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color('#080f1d');
 const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,60);camera.position.set(0,1.03,3.55);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -49,40 +75,15 @@ function tintModel(root){
  o.castShadow=true;o.receiveShadow=true;
  });}
 const loader=new GLTFLoader();
-const loadStage=document.querySelector('#loadstage'),loadBar=document.querySelector('#loadbar'),loadPercent=document.querySelector('#loadpercent'),loadBytes=document.querySelector('#loadbytes'),loadNote=document.querySelector('#loadnote'),reloadButton=document.querySelector('#reload');
-let loadFinished=false,receivedBytes=0;
-const assetUrl=new URL('./assets/captain-america-rig-base.glb',import.meta.url);
-const loadWatchdog=setTimeout(()=>{if(loadFinished)return;loadStage.textContent='Загрузка занимает слишком много времени';loadPercent.textContent='ТАЙМ-АУТ';loadNote.textContent='Проверь доступность файла модели и повтори попытку.';reloadButton.hidden=false},60000);
-async function fetchModel(){
- loadStage.textContent='Подключение к файлу 3D-модели…';
- const response=await fetch(assetUrl.href,{cache:'no-store'});
- if(!response.ok)throw new Error('HTTP '+response.status+' при загрузке модели');
- const total=Number(response.headers.get('content-length'))||0;
- if(!response.body){const buffer=await response.arrayBuffer();receivedBytes=buffer.byteLength;updateProgress(receivedBytes,total||receivedBytes);return buffer}
- const reader=response.body.getReader(),chunks=[];
- while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);receivedBytes+=value.byteLength;updateProgress(receivedBytes,total)}
- const buffer=new Uint8Array(receivedBytes);let offset=0;for(const chunk of chunks){buffer.set(chunk,offset);offset+=chunk.byteLength}
- return buffer.buffer;
-}
-function updateProgress(loaded,total){
- const pct=total?Math.min(99,Math.round(loaded/total*100)):0;
- loadStage.textContent='Загрузка файла модели…';
- loadBar.style.width=pct+'%';
- loadPercent.textContent=total?pct+'%':'ПОЛУЧЕНИЕ ДАННЫХ';
- loadBytes.textContent=(loaded/1048576).toFixed(2)+' МБ'+(total?' / '+(total/1048576).toFixed(2)+' МБ':'');
-}
-fetchModel().then(buffer=>{
- loadStage.textContent='Обработка геометрии и анимаций…';
- loader.parse(buffer,'./assets/',gltf=>{
-  hero=gltf.scene;hero.position.set(0,0,0);stage.add(hero);tintModel(hero);addDetails(hero);
-  mixer=new THREE.AnimationMixer(hero);gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});
-  const idle=actions['idle-subtle']||Object.values(actions)[0];if(idle){current=idle;current.play()}
-  loadFinished=true;clearTimeout(loadWatchdog);loadBar.style.width='100%';loadPercent.textContent='100%';loadStage.textContent='Модель готова';loadNote.textContent='Персонаж и анимации загружены.';loadBytes.textContent=(receivedBytes/1048576).toFixed(2)+' МБ';
-  document.querySelector('#status').textContent='Модель загружена · '+gltf.animations.length+' анимаций · скелет активен';setTimeout(()=>document.querySelector('#loader').classList.add('hide'),450);
- },error=>{throw error});
-}).catch(e=>{
- loadFinished=true;clearTimeout(loadWatchdog);loadStage.textContent='Не удалось загрузить 3D-модель';loadPercent.textContent='ОШИБКА';loadNote.textContent='Причина: '+(e.message||'неизвестная ошибка');reloadButton.hidden=false;document.querySelector('#status').textContent='Ошибка загрузки модели';console.error(e);
-});
+const loadWatchdog=setTimeout(()=>{if(loadFinished)return;loadStage.textContent='Обработка модели затянулась';loadPercent.textContent='ТАЙМ-АУТ';loadNote.textContent='Можно повторить попытку.';reloadButton.hidden=false},60000);
+loadStage.textContent='Обработка 3D-модели…';
+loader.parse(modelBuffer,'./assets/',gltf=>{
+ hero=gltf.scene;hero.position.set(0,0,0);stage.add(hero);tintModel(hero);addDetails(hero);
+ mixer=new THREE.AnimationMixer(hero);gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});
+ const idle=actions['idle-subtle']||Object.values(actions)[0];if(idle){current=idle;current.play()}
+ loadFinished=true;clearTimeout(loadWatchdog);loadBar.style.width='100%';loadPercent.textContent='100%';loadStage.textContent='Модель готова';loadNote.textContent='Персонаж и анимации загружены.';loadBytes.textContent=(receivedBytes/1048576).toFixed(2)+' МБ';
+ document.querySelector('#status').textContent='Модель загружена · '+gltf.animations.length+' анимаций · скелет активен';setTimeout(()=>document.querySelector('#loader').classList.add('hide'),350);
+},error=>{loadFinished=true;clearTimeout(loadWatchdog);loadStage.textContent='Ошибка обработки модели';loadPercent.textContent='ОШИБКА';loadNote.textContent=String(error);reloadButton.hidden=false;console.error(error)});
 document.querySelector('#anim').onchange=e=>{if(!mixer)return;const next=actions[e.target.value];if(!next)return;if(current)current.fadeOut(.22);next.reset().fadeIn(.22).play();current=next};
 document.querySelector('#auto').onclick=()=>{auto=!auto;document.querySelector('#auto').textContent='Вращение '+(auto?'ВКЛ':'ВЫКЛ')};
 document.querySelector('#reset').onclick=()=>{stage.rotation.set(0,0,0);zoom=3.55;camera.position.set(0,1.03,zoom)};
