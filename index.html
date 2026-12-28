@@ -25,14 +25,15 @@ const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPrefere
 // Small generated fabric texture: no external downloads, phone-friendly.
 function fabricTexture(base, seed=1){
  const c=document.createElement('canvas');c.width=c.height=64;
- const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,128,128);
- let n=seed;for(let i=0;i<520;i++){n=(n*1664525+1013904223)>>>0;const x=n%128;n=(n*1664525+1013904223)>>>0;const y=n%128;const a=.025+(n%8)/180;ctx.fillStyle=(n&1)?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';ctx.fillRect(x,y,1,1);}
- ctx.strokeStyle='rgba(255,255,255,.045)';ctx.lineWidth=1;for(let i=0;i<128;i+=4){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,128);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(128,i);ctx.stroke();}
+ const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,c.width,c.height);
+ let n=seed;for(let i=0;i<520;i++){n=(n*1664525+1013904223)>>>0;const x=n%c.width;n=(n*1664525+1013904223)>>>0;const y=n%c.height;const a=.025+(n%8)/180;ctx.fillStyle=(n&1)?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';ctx.fillRect(x,y,1,1);}
+ ctx.strokeStyle='rgba(255,255,255,.045)';ctx.lineWidth=1;for(let i=0;i<c.width;i+=4){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,c.height);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(c.width,i);ctx.stroke();}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=2;return t;
 }
 const blueFabric=fabricTexture('#1769c9',7);
 const redFabric=fabricTexture('#a92331',13);
 const clay=new THREE.MeshStandardMaterial({color:0xffffff,map:blueFabric,roughness:.76,metalness:0});
+const blueSolid=new THREE.MeshStandardMaterial({color:0x1769c9,roughness:.78,metalness:0});
 const darkClay=new THREE.MeshStandardMaterial({color:0x102b50,roughness:.82,metalness:.02});
 const midClay=new THREE.MeshStandardMaterial({color:0x3974b8,roughness:.84,metalness:0});
 const white=new THREE.MeshStandardMaterial({color:0xf1f3f5,roughness:.62,metalness:.02});
@@ -53,9 +54,9 @@ function extrudeShape(points,depth,mat=clay,parent=group,bevel=.035){const s=new
 const legPivots=[];
 for(const side of [-1,1]){
  const leg=new THREE.Group();group.add(leg);leg.position.set(side*.50,.91,0);legPivots.push(leg);
- cyl(0,-.24,0,.25,.29,.62,clay,0,leg);
- const boot=rb(0,-.62,.19,.58,.42,.88,.17,clay,leg);boot.rotation.y=side*.12;
- const sole=rb(0,-.805,.20,.60,.13,.94,.055,clay,leg);sole.rotation.y=side*.12;
+ cyl(0,-.24,0,.25,.29,.62,blueSolid,0,leg);
+ const boot=rb(0,-.62,.19,.58,.42,.88,.17,darkClay,leg);boot.rotation.y=side*.12;
+ const sole=rb(0,-.805,.20,.60,.13,.94,.055,white,leg);sole.rotation.y=side*.12;
  torus(0,-.02,0,.245,.055,midClay,Math.PI/2,0,0,leg);
 }
 // Short barrel torso, centered directly beneath head.
@@ -74,7 +75,7 @@ rb(0,1.08,.68,.22,.20,.09,.035,gold);
 // Arms angled down 30 degrees, glove mittens and cuffs.
 for(const side of [-1,1]){
  const pivot=new THREE.Group();group.add(pivot);pivot.position.set(side*.70,1.88,0);pivot.rotation.z=side===-1?-.95:2.12;armPivots.push(pivot);
- const upper=cyl(0,-.23,0,.205,.23,.57,clay);upper.rotation.z=0;upper.position.set(0,-.24,0);pivot.add(upper);
+ const upper=cyl(0,-.23,0,.205,.23,.57,blueSolid);upper.rotation.z=0;upper.position.set(0,-.24,0);pivot.add(upper);
  const cuff=mesh(new THREE.TorusGeometry(.205,.065,10,40),white,pivot);cuff.position.set(0,-.52,0);cuff.rotation.x=Math.PI/2;
  const mitten=mesh(new THREE.CapsuleGeometry(.19,.28,8,32),red,pivot);mitten.position.set(0,-.76,.015);mitten.scale.set(1.05,1,.92);
 }
@@ -105,7 +106,7 @@ const A=extrudeShape([[-.23,0],[-.09,.46],[.09,.46],[.23,0],[.10,0],[.055,.13],[
 // Shield mounted on the LEFT forearm pivot, clear of the head.
 // Shield rests flat against a back harness. It is never parented to a swinging arm.
 const shield=new THREE.Group();group.add(shield);
-shield.scale.set(.48,.48,.48);
+shield.scale.set(.37,.37,.37);
 const disk=mesh(new THREE.CylinderGeometry(.78,.78,.15,32,1),red,shield);disk.rotation.x=Math.PI/2;
 for(const r of [.61,.43]){const ring=mesh(new THREE.TorusGeometry(r,.065,8,40),white,shield);ring.position.z=.105;}
 const innerRed=mesh(new THREE.TorusGeometry(.25,.05,8,40),red,shield);innerRed.position.z=.12;
@@ -133,7 +134,7 @@ const controls=new OrbitControls(camera,renderer.domElement);controls.target.set
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 const animSelect=document.querySelector('#anim');let activeAnim='idle';animSelect.addEventListener('change',()=>activeAnim=animSelect.value);
 const clock=new THREE.Clock();let animTime=0,actionStart=0,actionName='idle';
-const backPos=new THREE.Vector3(0,1.52,-.76),handPos=new THREE.Vector3(-.22,1.30,.62),guardPos=new THREE.Vector3(-.12,1.36,.88);
+const backPos=new THREE.Vector3(0,1.43,-1.02),handPos=new THREE.Vector3(-.22,1.30,.62),guardPos=new THREE.Vector3(-.12,1.36,.88);
 const backRot=new THREE.Euler(0,Math.PI,0),handRot=new THREE.Euler(0,0,-.18),guardRot=new THREE.Euler(-.12,0,-.10);
 function mix(a,b,t){return a+(b-a)*t}function ease(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 function vecMix(a,b,t){return new THREE.Vector3(mix(a.x,b.x,t),mix(a.y,b.y,t),mix(a.z,b.z,t))}
@@ -142,28 +143,35 @@ function resetPose(t){
  const sway=Math.sin(t*1.25),breath=Math.sin(t*2.0);
  // Confident three-quarter stance, elbows loose, hands subtly counter-swing.
  group.rotation.set(0,.42+Math.sin(t*.65)*.018,Math.sin(t*.8)*.008);
- group.position.y=.012+breath*.012;
- armPivots[0].rotation.set(.02+sway*.035,0,-.70+sway*.075);
- armPivots[1].rotation.set(-.02-sway*.025,0,1.90-sway*.09);
+ group.position.y=.018+breath*.025;
+ group.rotation.x=Math.sin(t*.7)*.012;
+ group.rotation.z=Math.sin(t*.9)*.012;
+ headPivot.rotation.set(Math.sin(t*.8)*.018,Math.sin(t*.55)*.025,Math.sin(t*.7)*.012);
+ armPivots[0].rotation.set(.02+sway*.055,Math.sin(t*.7)*.035,-.70+sway*.11);
+ armPivots[1].rotation.set(-.02-sway*.045,-Math.sin(t*.7)*.03,1.90-sway*.12);
+ legPivots[0].rotation.x=Math.sin(t*1.05)*.025;
+ legPivots[1].rotation.x=-Math.sin(t*1.05)*.025;
+ legPivots[0].rotation.z=Math.sin(t*.8)*.012;
+ legPivots[1].rotation.z=-Math.sin(t*.8)*.012;
  poseShield(backPos,backRot);
 }
 function runAction(name,p){
  const a=armPivots[0],b=armPivots[1];
- group.rotation.set(0,.42,0);group.position.y=0;headPivot.rotation.set(0,0,0);legPivots[0].rotation.z=0;legPivots[1].rotation.z=0;
+ group.rotation.set(0,.42,0);group.position.y=0;headPivot.rotation.set(0,0,0);legPivots[0].rotation.set(0,0,0);legPivots[1].rotation.set(0,0,0);
  // Start every move with the shield on the back, then draw it deliberately.
  if(name==='attack1'){
-  if(p<.24){let q=ease(p/.24);poseShield(vecMix(backPos,handPos,q),backRot);a.rotation.z=mix(-.70,-1.35,q);b.rotation.z=mix(1.9,1.25,q);}
-  else if(p<.62){let q=ease((p-.24)/.38);poseShield(vecMix(handPos,new THREE.Vector3(.78,1.62,.96),q),new THREE.Euler(0,0,mix(-.18,-1.15,q)));a.rotation.z=mix(-1.35,.35,q);b.rotation.z=mix(1.25,2.45,q);group.rotation.y=.42-q*.78;}
-  else {let q=ease((p-.62)/.38);poseShield(vecMix(new THREE.Vector3(.78,1.62,.96),backPos,q),handRot);a.rotation.z=mix(.35,-.70,q);b.rotation.z=mix(2.45,1.9,q);group.rotation.y=mix(-.36,.42,q);}
+  if(p<.24){let q=ease(p/.24);legPivots[0].rotation.x=-.08*q;legPivots[1].rotation.x=.05*q;poseShield(vecMix(backPos,handPos,q),backRot);a.rotation.z=mix(-.70,-1.35,q);b.rotation.z=mix(1.9,1.25,q);}
+  else if(p<.62){let q=ease((p-.24)/.38);legPivots[0].rotation.x=mix(-.08,.14,q);legPivots[1].rotation.x=mix(.05,-.08,q);poseShield(vecMix(handPos,new THREE.Vector3(.78,1.62,.96),q),new THREE.Euler(0,0,mix(-.18,-1.15,q)));a.rotation.z=mix(-1.35,.35,q);b.rotation.z=mix(1.25,2.45,q);group.rotation.y=.42-q*.78;}
+  else {let q=ease((p-.62)/.38);legPivots[0].rotation.x=mix(.14,0,q);legPivots[1].rotation.x=mix(-.08,0,q);poseShield(vecMix(new THREE.Vector3(.78,1.62,.96),backPos,q),handRot);a.rotation.z=mix(.35,-.70,q);b.rotation.z=mix(2.45,1.9,q);group.rotation.y=mix(-.36,.42,q);}
  }else if(name==='attack2'){
   if(p<.22){let q=ease(p/.22);poseShield(vecMix(backPos,handPos,q),backRot);a.rotation.z=mix(-.70,-1.5,q);b.rotation.z=mix(1.9,1.25,q);}
   else if(p<.48){let q=(p-.22)/.26;poseShield(new THREE.Vector3(mix(handPos.x,1.0,q),mix(handPos.y,2.05,q)+Math.sin(q*Math.PI)*.8,mix(handPos.z,1.35,q)),new THREE.Euler(q*2,0,-q*4));a.rotation.z=mix(-1.5,-2.0,ease(q));group.rotation.y=.42-q*.18;}
   else if(p<.78){let q=(p-.48)/.30;poseShield(new THREE.Vector3(mix(1.0,handPos.x,q),mix(2.05,handPos.y,q)+Math.sin(q*Math.PI)*.65,mix(1.35,handPos.z,q)),new THREE.Euler((1-q)*2,0,(1-q)*-4));a.rotation.z=mix(-2.0,-1.2,ease(q));}
   else {let q=ease((p-.78)/.22);poseShield(vecMix(handPos,backPos,q),backRot);a.rotation.z=mix(-1.2,-.70,q);b.rotation.z=mix(1.25,1.9,q);}
  }else if(name==='attack3'){
-  if(p<.27){let q=ease(p/.27);poseShield(vecMix(backPos,guardPos,q),new THREE.Euler(mix(0,guardRot.x,q),0,mix(0,guardRot.z,q)));group.position.y=-.38*q;group.rotation.z=-.12*q;a.rotation.z=mix(-.70,-1.55,q);b.rotation.z=mix(1.9,2.5,q);}
-  else if(p<.72){poseShield(guardPos,guardRot);group.position.y=-.38;group.rotation.z=-.12;a.rotation.z=-1.55;b.rotation.z=2.5;}
-  else {let q=ease((p-.72)/.28);poseShield(vecMix(guardPos,backPos,q),new THREE.Euler(mix(guardRot.x,0,q),0,mix(guardRot.z,0,q)));group.position.y=-.38*(1-q);group.rotation.z=-.12*(1-q);a.rotation.z=mix(-1.55,-.70,q);b.rotation.z=mix(2.5,1.9,q);}
+  if(p<.27){let q=ease(p/.27);legPivots[0].rotation.x=-.22*q;legPivots[1].rotation.x=.12*q;poseShield(vecMix(backPos,guardPos,q),new THREE.Euler(mix(0,guardRot.x,q),0,mix(0,guardRot.z,q)));group.position.y=-.38*q;group.rotation.z=-.12*q;a.rotation.z=mix(-.70,-1.55,q);b.rotation.z=mix(1.9,2.5,q);}
+  else if(p<.72){legPivots[0].rotation.x=-.22;legPivots[1].rotation.x=.12;poseShield(guardPos,guardRot);group.position.y=-.38;group.rotation.z=-.12;a.rotation.z=-1.55;b.rotation.z=2.5;}
+  else {let q=ease((p-.72)/.28);legPivots[0].rotation.x=mix(-.22,0,q);legPivots[1].rotation.x=mix(.12,0,q);poseShield(vecMix(guardPos,backPos,q),new THREE.Euler(mix(guardRot.x,0,q),0,mix(guardRot.z,0,q)));group.position.y=-.38*(1-q);group.rotation.z=-.12*(1-q);a.rotation.z=mix(-1.55,-.70,q);b.rotation.z=mix(2.5,1.9,q);}
  }
 }
 animSelect.addEventListener('change',()=>{actionName=animSelect.value;actionStart=animTime;});
