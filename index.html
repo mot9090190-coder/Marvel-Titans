@@ -88,7 +88,7 @@ function makeCaptain(){
  for(const s of [-1,1]){
   const shoulder=new THREE.Group();shoulder.position.set(s*.43,.34,0);torso.add(shoulder);arms.push(shoulder);
   ball(shoulder,blueLight,0,-.055,0,.16,.18,.16);
-  const upper=limb(shoulder,blue,s*.0,.0,.32);upper.position.y=-.08;
+  const upper=limb(shoulder,blue,.105,.09,.32);upper.position.y=-.08;
   ball(shoulder,navy,0,-.25,.015,.115,.115,.12);
   const fore=new THREE.Group();fore.position.set(0,-.31,.005);shoulder.add(fore);shoulder.userData.fore=fore;
   capsule(fore,navy,0,-.14,0,.105,.20);
@@ -124,7 +124,6 @@ function makeCaptain(){
  // helmet brow rim
  const rim=mesh(new THREE.TorusGeometry(.245,.022,10,48,Math.PI),silver,head,0,.105,.02);rim.rotation.z=Math.PI;
  // forehead white A symbol
- const a=mesh(new THREE.ShapeGeometry(new THREE.Shape()),white,head,0,0,0);head.remove(a);
  const A=new THREE.Group();head.add(A);
  // stylized raised A using bars
  box(A,white,-.027,.205,.259,.025,.115,.025,.008).rotation.z=-.23;
