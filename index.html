@@ -90,6 +90,8 @@ sphere(body,[0,.06,0],[.61,.23,.42],navy,48);
 star(body,[0,.53,.443],.39,.018);
 for(let i=0;i<3;i++)box(body,[.12,.20-i*.12,.426],[.48,.045,.025],i===1?red:white);
 box(body,[0,-.03,.43],[.72,.12,.07],gold);
+// A compact hip section bridges the torso hem into both thighs, preventing a floating-leg silhouette.
+sphere(hero,[0,1.235,0],[.55,.19,.345],navy,48);
 // Two connected toy legs with readable thigh / knee / shin / boot silhouettes.
 const legs=[];
 for(const side of [-1,1]){
