@@ -54,11 +54,18 @@ box(hero,[0,1.17,.435],[.16,.105,.045],steel);
 // Anatomically shaped legs with smooth thigh-to-knee-to-calf transitions.
 const legs=[];
 for(const side of [-1,1]){
- const leg=new THREE.Group();hero.add(leg);leg.position.set(side*.27,.91,0);leg.scale.set(1.10,.57,1.08);legs.push(leg);
+ const leg=new THREE.Group();hero.add(leg);leg.position.set(side*.27,.91,0);leg.scale.set(1.10,.94,1.08);legs.push(leg);
  const profile=[new THREE.Vector2(0,-.91),new THREE.Vector2(.105,-.91),new THREE.Vector2(.125,-.83),new THREE.Vector2(.135,-.72),new THREE.Vector2(.155,-.59),new THREE.Vector2(.17,-.48),new THREE.Vector2(.19,-.34),new THREE.Vector2(.215,-.17),new THREE.Vector2(.22,-.04),new THREE.Vector2(.205,.09),new THREE.Vector2(.16,.20),new THREE.Vector2(.11,.27),new THREE.Vector2(0,.28)];
  add(new THREE.LatheGeometry(profile,64),red,leg);
- // Keep the leg silhouette clean: one smooth boot piece, no extra toe, shin or knee overlays.
- sphere(leg,[0,-.69,.12],[.17,.32,.17],black,48);
+ // High-top sneaker: ankle collar, compact toe, and a thin sole; attached to the lower leg.
+ sphere(leg,[0,-.77,.105],[.145,.22,.145],black,48);
+ sphere(leg,[0,-.91,.205],[.17,.105,.22],black,48);
+ sphere(leg,[0,-.985,.19],[.174,.035,.215],steel,40);
+ // Small red tongue and two subtle lace bars make it read as a sneaker, not a slipper.
+ box(leg,[0,-.84,.235],[.075,.105,.018],redHi);
+ for(let k=0;k<2;k++){
+  const lace=box(leg,[0,-.865+k*.045,.257],[.105,.012,.012],white);
+ }
 }
 // Compact segmented arms: red upper sleeves, black gauntlets and gloves.
 const arms=[];
@@ -67,7 +74,11 @@ for(const side of [-1,1]){
  sphere(shoulder,[0,0,0],[.27,.27,.29],black,40);
  link(shoulder,[0,-.04,0],[side*.04,-.34,.07],.19,red,.17);
  const fore=new THREE.Group();shoulder.add(fore);fore.position.set(side*.04,-.36,.07);
- link(fore,[0,0,0],[side*.02,-.30,.13],.16,black,.15);
+ link(fore,[0,0,0],[side*.02,-.25,.11],.145,black,.13);
+ // Restore a visible gloved hand at the end of each forearm.
+ sphere(fore,[side*.02,-.31,.15],[.145,.16,.14],black,40);
+ sphere(fore,[side*.105,-.30,.20],[.065,.105,.075],black,32);
+ for(let f=0;f<3;f++)sphere(fore,[side*(.00+f*.045),-.405,.205],[.035,.075,.045],black,24);
  arms.push({shoulder,fore});
 }
 // Two detailed crossed katanas on the upper back; hilts stay below the head.
