@@ -135,7 +135,7 @@ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMa
 const animSelect=document.querySelector('#anim');let activeAnim='idle';animSelect.addEventListener('change',()=>activeAnim=animSelect.value);
 const clock=new THREE.Clock();let animTime=0,actionStart=0,actionName='idle';
 const backPos=new THREE.Vector3(0,1.52,-.78);
-const handPos=new THREE.Vector3(-.72,1.10,.44);
+const handPos=new THREE.Vector3(-.70,1.30,.62);
 const guardPos=new THREE.Vector3(-.72,1.22,.58);
 const backRot=new THREE.Euler(0,Math.PI,0),handRot=new THREE.Euler(0,0,-.12),guardRot=new THREE.Euler(-.08,0,-.08);
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -144,7 +144,7 @@ function ease(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 function smoothStep(a,b,p){return ease((p-a)/(b-a))}
 function vecMix(a,b,t){return V(mix(a.x,b.x,t),mix(a.y,b.y,t),mix(a.z,b.z,t))}
 function poseShield(pos,rot){if(shield.parent!==group)group.attach(shield);shield.position.copy(pos);shield.rotation.set(rot.x,rot.y,rot.z)}
-function holdShieldOnHand(pivot){const worldPos=pivot.localToWorld(V(0,-.78,.46));const localPos=group.worldToLocal(worldPos.clone());const worldQ=pivot.getWorldQuaternion(new THREE.Quaternion());const groupQ=group.getWorldQuaternion(new THREE.Quaternion()).invert();if(shield.parent!==group)group.attach(shield);shield.position.copy(localPos);shield.quaternion.copy(groupQ.multiply(worldQ));shield.rotateY(Math.PI/2);}
+function holdShieldOnHand(pivot){const worldPos=pivot.localToWorld(V(0,-.78,.46));const localPos=group.worldToLocal(worldPos.clone());const worldQ=pivot.getWorldQuaternion(new THREE.Quaternion());const groupQ=group.getWorldQuaternion(new THREE.Quaternion()).invert();if(shield.parent!==group)group.attach(shield);shield.position.copy(localPos);shield.quaternion.copy(groupQ.multiply(worldQ));}
 function shieldPath(points,p,spin=0,face=0){
  const scaled=Math.max(0,Math.min(.999999,p))*(points.length-1),i=Math.floor(scaled),q=ease(scaled-i);
  const pos=vecMix(points[i],points[i+1],q);
