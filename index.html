@@ -31,11 +31,8 @@ function addDetails(root){
  // Helmet A and side wings follow the head during every clip.
  const head=bones.Head;if(head){const a=makeStar(.045,.019,.012,silver);a.scale.set(1.0,1.65,1);a.position.set(0,.105,.105);head.add(a);
  for(const s of [-1,1]){const wing=new THREE.Mesh(new THREE.ConeGeometry(.025,.13,5),silver);wing.rotation.z=s*-Math.PI/2;wing.position.set(s*.105,.075,.02);head.add(wing)}}
- // Signature circular shield follows the left forearm.
- const arm=bones.LeftLowerArm||bones.RightLowerArm;if(arm){const shield=new THREE.Group();shield.position.set(0,-.045,.10);shield.rotation.x=0;const back=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.055,96),dark);back.rotation.x=Math.PI/2;shield.add(back);
- const layers=[{r:.198,c:red,z:.036},{r:.151,c:silver,z:.047},{r:.105,c:red,z:.058},{r:.061,c:blue,z:.069}];for(const l of layers){const d=new THREE.Mesh(new THREE.CylinderGeometry(l.r,l.r,.018,96),l.c);d.rotation.x=Math.PI/2;d.position.z=l.z;shield.add(d)}
- const star=makeStar(.052,.023,.014,silver);star.position.z=.083;shield.add(star);
- const rim=new THREE.Mesh(new THREE.TorusGeometry(.201,.009,10,96),gold);shield.add(rim);arm.add(shield)}
+ // Red-white-blue forearm bracers follow the animated arm bones.
+ const arm=bones.LeftLowerArm||bones.RightLowerArm;if(arm){const cuff=new THREE.Group();cuff.position.set(0,-.09,.025);const band=new THREE.Mesh(new THREE.CylinderGeometry(.073,.073,.12,48),red);band.rotation.x=Math.PI/2;band.scale.set(1,1,.72);cuff.add(band);const trim=new THREE.Mesh(new THREE.TorusGeometry(.073,.008,8,48),silver);trim.position.z=.045;cuff.add(trim);const star=makeStar(.027,.012,.008,silver);star.position.set(0,-.005,.055);cuff.add(star);arm.add(cuff)}
  // Belt buckle and small metallic suit fasteners.
  const hips=bones.Hips;if(hips){const buckle=new THREE.Mesh(new THREE.BoxGeometry(.105,.075,.025),gold);buckle.position.set(0,.035,.17);hips.add(buckle)}
 }
