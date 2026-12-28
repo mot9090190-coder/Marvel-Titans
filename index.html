@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#424a58 0%,#202630 55%,#101319 100%);color:#f5f6f8;font-family:system-ui,sans-serif}#view{position:fixed;inset:0}#label{position:fixed;top:14px;left:14px;padding:9px 12px;border:1px solid #ffffff35;border-radius:12px;background:#111722c9;font-size:11px;letter-spacing:.12em;font-weight:700}#anim{position:fixed;right:12px;top:12px;background:#202b3b;color:#fff;border:1px solid #ffffff55;border-radius:10px;padding:10px;font:14px system-ui}#hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;color:#d0d7e2;font-size:12px;pointer-events:none}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js"}}</script></head>
-<body><div id="view"></div><div id="label">MARVEL · DEADPOOL · FULL SUIT</div><select id="anim"><option value="idle-subtle">Фирменная стойка</option><option value="greeting">Приветствие</option><option value="sword-regular-combo">Движение с катаной</option></select><div id="hint">Проведи пальцем — вращение · Щипок — масштаб</div>
+<body><div id="view"></div><div id="label">MARVEL · DEADPOOL · FULL SUIT</div><select id="anim"><option value="idle-subtle">Фирменная стойка</option><option value="greeting">Приветствие</option><option value="walk">Шаг</option></select><div id="hint">Проведи пальцем — вращение · Щипок — масштаб</div>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/controls/OrbitControls.js';
@@ -17,61 +17,86 @@ const key=new THREE.DirectionalLight(0xfff0dc,1.65);key.position.set(-3,6,5);sce
 const rim=new THREE.DirectionalLight(0x8cbcff,.8);rim.position.set(4,3,-4);scene.add(rim);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(2.2,80),mat(0x252d3a,.88));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;scene.add(floor);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.12,0);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=2.7;controls.maxDistance=9;controls.maxPolarAngle=Math.PI*.49;
-const red=new THREE.Color(0xb80f20),red2=new THREE.Color(0x8d0b18),black=new THREE.Color(0x15171c),white=new THREE.Color(0xf5f1e9),darkRed=new THREE.Color(0x650811);
+const red=mat(0x9f101d,.88),redDark=mat(0x650b14,.9),black=mat(0x17191d,.9),seam=mat(0xd3b6a0,.95),white=mat(0xe9e2d7,.8),metal=mat(0x9b8154,.55,.25);
 const hero=new THREE.Group();scene.add(hero);
-function addKatana(x,lean){
- const rig=new THREE.Group();rig.position.set(x,.88,-.245);rig.rotation.z=lean;rig.rotation.x=-.10;hero.add(rig);
- const sheath=new THREE.Mesh(new THREE.CylinderGeometry(.027,.035,.78,16),mat(0x15171c,.3));sheath.position.y=.06;rig.add(sheath);
- const cap=new THREE.Mesh(new THREE.ConeGeometry(.028,.09,16),mat(0x777f8c,.28,.45));cap.position.y=-.375;rig.add(cap);
- const blade=new THREE.Mesh(new THREE.CylinderGeometry(.012,.022,.70,12),mat(0xaeb8c5,.24,.7));blade.position.y=.46;rig.add(blade);
- const tip=new THREE.Mesh(new THREE.ConeGeometry(.022,.12,12),mat(0xdce3eb,.2,.75));tip.position.y=.87;rig.add(tip);
- const grip=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.28,16),mat(0x17191e,.35));grip.position.y=-.47;rig.add(grip);
- for(let i=0;i<4;i++){const band=new THREE.Mesh(new THREE.TorusGeometry(.026,.006,8,24),mat(0xb51c2a));band.rotation.x=Math.PI/2;band.position.y=-.56+i*.065;rig.add(band)}
- const guard=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,.055),mat(0x8c929b,.28,.65));guard.position.y=-.32;rig.add(guard);
-}
-addKatana(.19,.17);addKatana(.28,-.13);
 const loader=new GLTFLoader();
 loader.load('https://raw.githubusercontent.com/mot9090190-coder/Marvel-Titans/main/assets/captain-america-rig-base.glb',gltf=>{
  const source=gltf.scene;hero.add(source);
- let base=null;
- source.traverse(o=>{if(o.isSkinnedMesh)base=o});
+ let base=null;source.traverse(o=>{if(o.isSkinnedMesh)base=o});
  if(!base){document.querySelector('#label').textContent='MODEL LOAD ERROR';return}
- // Hide the original bare body; use its exact weighted mesh as the fitted suit shell.
- base.visible=false;
- const geo=base.geometry.clone();
- const pos=geo.attributes.position,normal=geo.attributes.normal;
- const colors=new Float32Array(pos.count*3);
- for(let i=0;i<pos.count;i++){
-  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),ax=Math.abs(x);
-  let c=red;
-  // Reinforced black gloves and fitted boots.
-  if((y<.265&&ax>.115)||(y<.13))c=black;
-  // Dark red side panels and black belt, kept on the surface of the original mesh.
-  if(y>.38&&y<.47&&Math.abs(z)<.24)c=black;
-  if(y>.49&&y<.91&&ax>.19&&z<.08)c=red2;
-  // Classic black Deadpool eye-mask area on the cowl.
-  if(y>1.045&&z>.095&&ax>.045)c=black;
-  // White angular eye lenses, left and right of the center line.
-  if(y>1.105&&y<1.17&&z>.19&&ax>.045&&ax<.145)c=white;
-  colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;
-  // Tiny normal offset prevents z-fighting while preserving the skeleton's exact silhouette.
-  pos.setXYZ(i,pos.getX(i)+normal.getX(i)*.004,pos.getY(i)+normal.getY(i)*.004,pos.getZ(i)+normal.getZ(i)*.004);
+ // The supplied rig and its original weighted body mesh are left untouched and visible.
+ base.visible=true;
+ source.updateMatrixWorld(true);
+ const bones={};source.traverse(o=>{if(o.isBone)bones[o.name]=o});
+ const fabricCanvas=document.createElement('canvas');fabricCanvas.width=128;fabricCanvas.height=128;
+ const cx=fabricCanvas.getContext('2d');cx.fillStyle='#b51a28';cx.fillRect(0,0,128,128);
+ for(let i=0;i<900;i++){const x=Math.random()*128,y=Math.random()*128;cx.fillStyle=i%2?'rgba(255,220,210,.10)':'rgba(25,0,0,.10)';cx.fillRect(x,y,1.3,1.3)}
+ const fabricTex=new THREE.CanvasTexture(fabricCanvas);fabricTex.wrapS=fabricTex.wrapT=THREE.RepeatWrapping;fabricTex.repeat.set(2,3);
+ const cloth=new THREE.MeshStandardMaterial({map:fabricTex,color:0xffffff,roughness:.96});
+ const darkCloth=new THREE.MeshStandardMaterial({color:0x17191d,roughness:.94});
+ function attach(mesh,boneName,pos,rot=[0,0,0]){
+  const b=bones[boneName];if(!b)return;
+  mesh.position.set(...pos);mesh.rotation.set(...rot);mesh.updateMatrixWorld(true);
+  source.attach(mesh);b.attach(mesh);
  }
- geo.setAttribute('color',new THREE.BufferAttribute(colors,3));geo.computeVertexNormals();
- const suitMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.02,side:THREE.DoubleSide});
- const suit=new THREE.SkinnedMesh(geo,suitMat);suit.bind(base.skeleton,base.bindMatrix);suit.bindMode=base.bindMode;suit.frustumCulled=false;suit.castShadow=true;suit.receiveShadow=true;
- base.parent.add(suit);
- // Small raised chest harness and belt buckle follow the same body scale.
- const details=new THREE.Group();hero.add(details);
- const belt=new THREE.Mesh(new THREE.BoxGeometry(.18,.075,.025),mat(0x777e87,.32,.5));belt.position.set(0,.43,.285);details.add(belt);
- const buckle=new THREE.Mesh(new THREE.BoxGeometry(.075,.075,.03),mat(0xb9a06b,.3,.55));buckle.position.set(0,.43,.306);details.add(buckle);
- // Two compact sword straps sit behind the shoulder blades, not through the pelvis.
- for(const s of [-1,1]){const strap=new THREE.Mesh(new THREE.BoxGeometry(.045,.47,.025),mat(0x17191c));strap.position.set(s*.12,.84,-.245);strap.rotation.z=s*.20;details.add(strap)}
+ function ellipsoid(name,bone,pos,scale,material,rot=[0,0,0]){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),material);m.name=name;m.scale.set(...scale);attach(m,bone,pos,rot);m.castShadow=true;m.receiveShadow=true;return m;
+ }
+ function link(name,bone,a,b,r1,r2,material){
+  const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),d=vb.clone().sub(va);
+  const m=new THREE.Mesh(new THREE.CapsuleGeometry((r1+r2)/2,Math.max(.02,d.length()-(r1+r2)),8,12),material);
+  m.name=name;m.position.copy(va.clone().add(vb).multiplyScalar(.5));
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  source.attach(m);bones[bone]?.attach(m);m.castShadow=true;m.receiveShadow=true;return m;
+ }
+ // A real layered fabric outfit: padded jacket, separate sleeves, trousers, gloves and boots.
+ ellipsoid('cotton padded jacket','Spine',[0,.69,0],[.235,.285,.145],cloth);
+ ellipsoid('lower jacket hem','Hips',[0,.455,0],[.225,.105,.145],red);
+ ellipsoid('raised fabric collar','Chest',[0,.925,.005],[.145,.075,.135],darkCloth);
+ // Raised chest panels, stitched borders and a central zipper placket.
+ ellipsoid('left chest panel','Chest',[-.105,.79,.118],[.105,.16,.035],redDark,[0,0,-.08]);
+ ellipsoid('right chest panel','Chest',[.105,.79,.118],[.105,.16,.035],redDark,[0,0,.08]);
+ link('zipper placket','Chest',[0,.62,.145],[0,.91,.135],.009,.009,metal);
+ for(let s of [-1,1]){
+  link('jacket shoulder seam','Chest',[s*.12,.91,.075],[s*.20,.84,.06],.009,.009,seam);
+  ellipsoid('padded shoulder cap','Chest',[s*.215,.865,0],[.105,.105,.125],redDark,[0,0,s*.18]);
+  ellipsoid('shoulder fabric top','Chest',[s*.22,.88,.035],[.09,.07,.105],cloth,[0,0,s*.18]);
+ }
+ // Arms: sleeves are distinct cloth pieces fitted over the unchanged arm rig.
+ link('upper sleeve L','UpperArm_L',[-.20,.84,0],[-.32,.64,0],.071,.060,cloth);
+ link('upper sleeve R','UpperArm_R',[.20,.84,0],[.32,.64,0],.071,.060,cloth);
+ link('forearm sleeve L','LowerArm_L',[-.32,.64,0],[-.37,.46,.015],.058,.052,redDark);
+ link('forearm sleeve R','LowerArm_R',[.32,.64,0],[.37,.46,.015],.058,.052,redDark);
+ for(let s of [-1,1]){
+  ellipsoid('glove cuff','LowerArm_'+(s<0?'L':'R'),[s*.37,.47,.015],[.061,.045,.062],black);
+  ellipsoid('padded glove','Hand_'+(s<0?'L':'R'),[s*.385,.405,.02],[.066,.075,.065],black);
+ }
+ // Separate trousers with visible seams and reinforced knee panels.
+ link('left trouser leg','UpperLeg_L',[-.105,.43,0],[-.12,.22,0],.095,.072,cloth);
+ link('right trouser leg','UpperLeg_R',[.105,.43,0],[.12,.22,0],.095,.072,cloth);
+ link('left lower trouser','LowerLeg_L',[-.12,.22,0],[-.12,.075,0],.068,.058,redDark);
+ link('right lower trouser','LowerLeg_R',[.12,.22,0],[.12,.075,0],.068,.058,redDark);
+ ellipsoid('left knee pad','LowerLeg_L',[-.12,.22,.055],[.067,.065,.025],black);
+ ellipsoid('right knee pad','LowerLeg_R',[.12,.22,.055],[.067,.065,.025],black);
+ ellipsoid('utility belt','Hips',[0,.475,.01],[.23,.052,.16],black);
+ ellipsoid('belt buckle','Hips',[0,.475,.166],[.045,.043,.012],metal);
+ ellipsoid('left boot','Foot_L',[-.12,.045,.055],[.078,.085,.13],black);
+ ellipsoid('right boot','Foot_R',[.12,.045,.055],[.078,.085,.13],black);
+ // Hood/mask is a fitted padded cowl with raised eye surrounds and pale lenses.
+ ellipsoid('full fabric cowl','Head',[0,1.14,0],[.13,.16,.125],redDark);
+ ellipsoid('mask front panel','Head',[0,1.145,.095],[.105,.125,.055],black);
+ for(let s of [-1,1]){
+  ellipsoid('raised eye surround','Head',[s*.052,1.16,.14],[.045,.033,.018],red);
+  ellipsoid('eye lens','Head',[s*.052,1.16,.157],[.029,.014,.009],white);
+ }
+ // Fabric seams are raised cords, not painted lines.
+ for(let s of [-1,1]){
+  link('side jacket piping','Spine',[s*.20,.52,.075],[s*.21,.84,.065],.006,.006,seam);
+ }
  const mixer=new THREE.AnimationMixer(source);
- const clips=gltf.animations||[];
- const actions={};for(const clip of clips)actions[clip.name]=mixer.clipAction(clip);
+ const clips=gltf.animations||[],actions={};for(const clip of clips)actions[clip.name]=mixer.clipAction(clip);
  const select=document.querySelector('#anim');let active=null;
- function play(name){if(active)active.fadeOut(.18);active=actions[name];if(active){active.reset().fadeIn(.18).play()}}
+ function play(name){if(active)active.fadeOut(.2);active=actions[name];if(active){active.reset().fadeIn(.2).play()}}
  play(select.value);select.addEventListener('change',()=>play(select.value));
  window.__mixer=mixer;
 },undefined,e=>{console.error(e);document.querySelector('#label').textContent='MODEL LOAD FAILED'});
