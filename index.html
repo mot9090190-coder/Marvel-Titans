@@ -23,7 +23,8 @@ const tor=(p,pos,r,t,m,rx=0)=>{const o=add(new THREE.TorusGeometry(r,t,16,72),m,
 const starShape=new THREE.Shape();starShape.moveTo(0,.5);for(let i=1;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.5:.22;starShape.lineTo(Math.cos(a)*r,Math.sin(a)*r)}starShape.closePath();
 function star(p,pos,size,depth=.065){const o=add(new THREE.ExtrudeGeometry(starShape,{depth,bevelEnabled:true,bevelSize:.018,bevelThickness:.018,bevelSegments:3}),white,p);o.position.set(...pos);o.scale.setScalar(size);return o}
 // Round collectible display base.
-cyl(hero,[0,.09,0],.92,.92,.18,navy,64);tor(hero,[0,.18,0],.82,.025,steel);
+// Lower, thinner display plinth so both legs and boots remain fully visible.
+cyl(hero,[0,-.015,0],.82,.82,.10,navy,64);tor(hero,[0,.04,0],.75,.018,steel);
 // Big-headed vinyl proportions: head is the dominant silhouette.
 const head=new THREE.Group();hero.add(head);head.position.set(0,2.72,0);
 sphere(head,[0,.38,0],[1.02,.96,.84],skin,64);
@@ -35,17 +36,38 @@ for(const s of [-1,1]){
  // tiny vinyl eye catchlight
  sphere(head,[s*.39-.035,.39,.842],[.025,.035,.012],white,24);
 }
-// Full-face blue mask: no helmet or crown. Only eye and mouth openings remain.
-const maskShape=new THREE.Shape();
-maskShape.absellipse(0,.30,.79,.91,0,Math.PI*2,false,0);
-const leftEye=new THREE.Path();leftEye.absellipse(-.39,.31,.205,.145,0,Math.PI*2,true,0);
-const rightEye=new THREE.Path();rightEye.absellipse(.39,.31,.205,.145,0,Math.PI*2,true,0);
-const mouthHole=new THREE.Path();mouthHole.absellipse(0,-.34,.205,.075,0,Math.PI*2,true,0);
-maskShape.holes.push(leftEye,rightEye,mouthHole);
-const mask=add(new THREE.ExtrudeGeometry(maskShape,{depth:.035,bevelEnabled:true,bevelSize:.018,bevelThickness:.012,bevelSegments:3}),blue,head);
-mask.position.set(0,0,.805);
-// A slim lower contour keeps the mouth opening readable.
-box(head,[0,-.34,.852],[.24,.025,.018],mat(0x9b6e60));
+// Full-face mask built as a curved surface that follows the head.
+// Eye and mouth areas are deliberately left open; this is not a flat side plate.
+{
+ const positions=[],indices=[];
+ const nx=72,ny=72,x0=-.86,x1=.86,y0=-.60,y1=1.22;
+ const inOpening=(x,y)=>{
+   const eyeL=((x+.39)/.205)**2+((y-.31)/.155)**2<1;
+   const eyeR=((x-.39)/.205)**2+((y-.31)/.155)**2<1;
+   const mouth=(x/.23)**2+((y+.34)/.105)**2<1;
+   return eyeL||eyeR||mouth;
+ };
+ const vertex=(x,y)=>{
+   const q=1-(x/1.02)**2-((y-.38)/.96)**2;
+   return [x,y,.84*Math.sqrt(Math.max(.015,q))+.026];
+ };
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+   const x=x0+(x1-x0)*i/nx,y=y0+(y1-y0)*j/ny;
+   positions.push(...vertex(x,y));
+ }
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const x=x0+(x1-x0)*(i+.5)/nx,y=y0+(y1-y0)*(j+.5)/ny;
+   if(inOpening(x,y))continue;
+   const a=j*(nx+1)+i,b=a+1,d=(j+1)*(nx+1)+i,e=d+1;
+   indices.push(a,b,d,b,e,d);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geo.setIndex(indices);geo.computeVertexNormals();
+ const faceMask=add(geo,blue,head);
+ faceMask.material.side=THREE.DoubleSide;
+}
+// Keep eye openings visibly clear; original black vinyl eyes sit behind the mask.
 // Cleaner compact chest silhouette: one torso volume, no stacked shoulder
 // bulge and no round red belly medallion.
 const body=new THREE.Group();hero.add(body);body.position.y=1.42;
