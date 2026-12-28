@@ -61,24 +61,19 @@ sphere(body,[0,.82,0],[.68,.28,.45],blueHi,48);
 sphere(body,[0,.08,0],[.59,.24,.42],navy,48);
 // Raised white star and simple red-white abdomen bands.
 star(body,[0,.54,.414],.60,.07);
-for(let i=0;i<3;i++)box(body,[.17,.22-i*.12,.407],[.54,.055,.035],i===1?red:white// Full visible legs: separate thighs, knees, long shins, ankles and boots.
+for(let i=0;i<3;i++)box(body,[.17,.22-i*.12,.407],[.54,.055,.035],i===1?red:white);
+// Full legs: sculpted thighs, knees, shins and boots, all connected to the hips.
 const legs=[];
 for(const s of [-1,1]){
  const leg=new THREE.Group();hero.add(leg);leg.position.set(s*.31,1.43,0);legs.push(leg);
- // upper thigh emerges directly under the torso
- sphere(leg,[0,-.13,0],[.235,.30,.235],blue,48);
- link(leg,[0,-.20,0],[0,-.57,.015],.175,blue);
- // visible knee joint and long lower leg
- sphere(leg,[0,-.58,.025],[.19,.19,.20],blueHi,40);
- link(leg,[0,-.65,.02],[0,-.99,.04],.145,blue);
- // ankle cuff and separate rounded boot
- tor(leg,[0,-.96,.04],.155,.035,red,Math.PI/2);
- sphere(leg,[0,-1.055,.19],[.245,.17,.34],navy,48);
- sphere(leg,[0,-1.075,.34],[.205,.135,.22],blueHi,40);
- box(leg,[0,-1.19,.18],[.49,.075,.63],black);
-}
-[0,-.49,.38],[.245,.16,.23],blueHi,40);
- box(leg,[0,-.615,.22],[.54,.09,.70],black);
+ sphere(leg,[0,-.12,0],[.235,.29,.235],blue,48);
+ link(leg,[0,-.22,0],[0,-.53,.015],.175,blue);
+ sphere(leg,[0,-.55,.025],[.19,.18,.20],blueHi,40);
+ link(leg,[0,-.63,.02],[0,-.94,.04],.145,blue);
+ tor(leg,[0,-.93,.04],.155,.035,red,Math.PI/2);
+ sphere(leg,[0,-1.025,.18],[.245,.17,.32],navy,48);
+ sphere(leg,[0,-1.045,.32],[.205,.135,.21],blueHi,40);
+ box(leg,[0,-1.16,.17],[.49,.075,.60],black);
 }
 // Stubby segmented arms with large rounded gloves.
 const arms=[];
