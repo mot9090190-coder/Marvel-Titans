@@ -1,124 +1,146 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Captain America — 3D figure</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17191d;color:#eee;font-family:system-ui,sans-serif}#view{position:fixed;inset:0}#label{position:fixed;top:14px;left:14px;padding:9px 12px;border:1px solid #ffffff28;border-radius:11px;background:#17191dcc;font-size:12px;letter-spacing:.08em}#anim{position:fixed;right:12px;top:12px;background:#282c33;color:#fff;border:1px solid #ffffff44;border-radius:10px;padding:10px;font:14px system-ui}#hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;color:#aeb2ba;font-size:12px;pointer-events:none}#error{display:none;position:fixed;bottom:42px;left:10px;right:10px;padding:10px;background:#642f2f;border-radius:9px}
-</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js"}}</script></head><body><div id="view"></div><div id="label">CAPTAIN AMERICA · FIGURE STUDY</div><select id="anim"><option value="idle">Боевая стойка</option><option value="attack1">1 · Удар щитом</option><option value="attack2">2 · Бросок вперёд</option><option value="attack3">3 · Защита</option></select><div id="hint">Палец — вращение · Щипок — масштаб</div><div id="error"></div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 38%,#343943,#15171b 72%);color:#eee;font-family:system-ui,sans-serif}#view{position:fixed;inset:0}#label{position:fixed;top:14px;left:14px;padding:9px 12px;border:1px solid #ffffff28;border-radius:11px;background:#17191dcc;font-size:12px;letter-spacing:.08em}#anim{position:fixed;right:12px;top:12px;background:#282c33;color:#fff;border:1px solid #ffffff44;border-radius:10px;padding:10px;font:14px system-ui}#hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;color:#aeb2ba;font-size:12px;pointer-events:none}
+</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js"}}</script></head><body><div id="view"></div><div id="label">CAPTAIN AMERICA · FIGURE STUDY</div><select id="anim"><option value="idle">Боевая стойка</option><option value="attack1">1 · Удар щитом</option><option value="attack2">2 · Бросок вперёд</option><option value="attack3">3 · Защита щитом</option></select><div id="hint">Палец — вращение · Щипок — масштаб</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/controls/OrbitControls.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x17191d);
-const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(6.4,4.1,8.8);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputEncoding=THREE.sRGBEncoding;document.querySelector('#view').appendChild(renderer.domElement);
-const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.88,metalness:0});
-const dark=mat(0x343941),mid=mat(0x737b86),light=mat(0xc5c9ce),blue=mat(0x526b8b),red=mat(0x87585c),white=mat(0xd4d5d6),skin=mat(0x96999d),black=mat(0x252930),gold=mat(0x9c8a68);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x191b20);
+const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,100);camera.position.set(6.5,4.1,9.6);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;document.querySelector('#view').appendChild(renderer.domElement);
+const material=(c,r=.78)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0});
+const blue=material(0x31577f),blue2=material(0x496f98),navy=material(0x263d59),red=material(0x9c3e46),red2=material(0xb45458),white=material(0xd8d9d8),skin=material(0xc49b83),dark=material(0x202832),steel=material(0x9ca8b5,.55),gold=material(0xb59b65);
 const hero=new THREE.Group();scene.add(hero);
-const mesh=(g,m,p=hero)=>{const o=new THREE.Mesh(g,m);p.add(o);return o};
-const sphere=(p,pos,scale,m)=>{const o=mesh(new THREE.SphereGeometry(1,20,14),m,p);o.position.set(...pos);o.scale.set(...scale);return o};
-const box=(p,pos,size,m,r=.08)=>{const o=mesh(new THREE.BoxGeometry(...size),m,p);o.position.set(...pos);return o};
-const cylinder=(p,pos,r1,r2,h,m,seg=18)=>{const o=mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m,p);o.position.set(...pos);return o};
-const between=(p,a,b,r,m)=>{const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const o=mesh(new THREE.CylinderGeometry(r,r,d.length(),14),m,p);o.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o};
-const torus=(p,pos,r,t,m,rx=0)=>{const o=mesh(new THREE.TorusGeometry(r,t,8,36),m,p);o.position.set(...pos);o.rotation.x=rx;return o};
-// H≈4.0. Stable plinth and feet.
-cylinder(hero,[0,.07,0],1.02,1.02,.14,dark,40);
+const add=(g,m,p=hero)=>{const o=new THREE.Mesh(g,m);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
+const ball=(p,pos,scale,m)=>{const o=add(new THREE.SphereGeometry(1,36,24),m,p);o.position.set(...pos);o.scale.set(...scale);return o};
+const box=(p,pos,size,m)=>{const o=add(new THREE.BoxGeometry(...size),m,p);o.position.set(...pos);return o};
+const cyl=(p,pos,rt,rb,h,m,n=32)=>{const o=add(new THREE.CylinderGeometry(rt,rb,h,n),m,p);o.position.set(...pos);return o};
+const link=(p,a,b,r,m)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A);const o=add(new THREE.CylinderGeometry(r,r,v.length(),24),m,p);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o};
+const tor=(p,pos,r,t,m,rx=0)=>{const o=add(new THREE.TorusGeometry(r,t,12,56),m,p);o.position.set(...pos);o.rotation.x=rx;return o};
+const starShape=new THREE.Shape();starShape.moveTo(0,.27);for(let i=1;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.27:.12;starShape.lineTo(Math.cos(a)*r,Math.sin(a)*r)}starShape.closePath();
+function star(p,x,y,z,size=.72){const o=add(new THREE.ExtrudeGeometry(starShape,{depth:.055,bevelEnabled:true,bevelSize:.018,bevelThickness:.018,bevelSegments:2}),white,p);o.position.set(x,y,z);o.scale.setScalar(size);return o}
+// Display plinth and compact planted legs.
+cyl(hero,[0,.08,0],1.08,1.08,.16,dark,48);tor(hero,[0,.16,0],.94,.025,steel);
 const legs=[];
 for(const s of [-1,1]){
- const hip=new THREE.Group();hero.add(hip);hip.position.set(s*.43,1.0,0);legs.push(hip);
- between(hip,[0,0,0],[0,-.57,0],.22,blue);
- sphere(hip,[0,-.58,.015],[.235,.19,.24],mid);
- box(hip,[0,-.82,.15],[.52,.27,.72],dark,.12);
- box(hip,[0,-.96,.16],[.54,.09,.74],light,.04);
+ const leg=new THREE.Group();hero.add(leg);leg.position.set(s*.39,1.02,0);legs.push(leg);
+ ball(leg,[0,-.12,0],[.27,.28,.28],blue);
+ link(leg,[0,-.15,0],[0,-.69,.02],.205,blue);
+ tor(leg,[0,-.65,.02],.205,.035,steel,Math.PI/2);
+ ball(leg,[0,-.69,.03],[.22,.2,.23],blue2);
+ // sculpted boots: rounded toe + cuff + sole
+ ball(leg,[0,-.91,.19],[.29,.19,.39],navy);
+ box(leg,[0,-1.04,.20],[.56,.09,.72],dark);
+ tor(leg,[0,-.79,.02],.205,.045,red,Math.PI/2);
 }
-// Tapered torso: lower at y=1.0, shoulders at y=2.35.
-const torso=cylinder(hero,[0,1.78,0],.48,.69,1.45,blue,24);
-sphere(hero,[0,2.40,0],[.69,.30,.48],blue);
-cylinder(hero,[0,1.12,0],.70,.70,.16,gold,24);
-for(let i=0;i<3;i++)box(hero,[0,1.12,.68-i*.025],[.18,.16,.08],red,.025);
-// Head and helmet.
-const head=new THREE.Group();hero.add(head);head.position.set(0,2.72,0);
-sphere(head,[0,.52,0],[.69,.70,.62],skin);
-sphere(head,[0,1.02,-.015],[.71,.27,.65],blue);
-box(head,[0,.88,.54],[1.12,.16,.12],dark,.05);
+// Torso and costume panels.
+const torso=cyl(hero,[0,1.79,0],.49,.66,1.48,blue,40);
+ball(hero,[0,2.39,0],[.68,.31,.47],blue2);
+ball(hero,[0,1.20,0],[.58,.24,.43],blue);
+cyl(hero,[0,1.13,0],.66,.66,.16,red,40);
+cyl(hero,[0,1.24,0],.67,.67,.07,steel,40);
+// Chest star, raised chest panels, white/red abdominal stripes.
+star(hero,-.20,1.94,.57,.92);
+for(let i=0;i<3;i++){const y=1.62-i*.16;box(hero,[.12,y,.49],[.62,.075,.055],i===1?red:white)}
+// shoulder straps and side seams
+for(const s of [-1,1]){link(hero,[s*.43,2.28,.32],[s*.61,1.55,.30],.045,steel);ball(hero,[s*.60,2.32,.02],[.31,.28,.33],blue2)}
+// Neck and head pivot.
+const head=new THREE.Group();hero.add(head);head.position.set(0,2.52,0);
+cyl(head,[0,.20,0],.27,.29,.36,skin);
+ball(head,[0,.67,0],[.62,.70,.57],skin);
+// Helmet dome, back shell and brow brim sit directly against head.
+const dome=add(new THREE.SphereGeometry(.69,48,32,0,Math.PI*2,0,Math.PI*.53),blue2,head);dome.position.set(0,1.03,-.015);dome.scale.set(1.04,1,.98);
+ball(head,[0,.97,-.20],[.66,.40,.43],blue);
+box(head,[0,.79,.49],[1.12,.13,.15],navy);
+tor(head,[0,.83,.47],.54,.045,steel,0);
+// Helmet A insignia.
+const A=new THREE.Shape();A.moveTo(-.18,0);A.lineTo(-.08,.31);A.lineTo(.08,.31);A.lineTo(.18,0);A.lineTo(.10,0);A.lineTo(.065,.10);A.lineTo(-.065,.10);A.lineTo(-.10,0);A.closePath();
+const am=add(new THREE.ExtrudeGeometry(A,{depth:.035,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:1}),white,head);am.position.set(0,1.03,.64);
 for(const s of [-1,1]){
- sphere(head,[s*.27,.55,.565],[.17,.20,.07],black);
- sphere(head,[s*.27,.55,.625],[.115,.14,.045],light);
- between(head,[s*.12,.76,.61],[s*.43,.73,.59],.055,dark);
- // small helmet wings
- between(head,[s*.60,.89,.05],[s*.82,.95,.04],.07,light);
+ ball(head,[s*.59,.61,0],[.12,.20,.18],skin);
+ cyl(head,[s*.61,.62,0],.13,.13,.10,steel,24).rotation.z=Math.PI/2;
+ // eye sockets and eyes under helmet brim
+ ball(head,[s*.235,.61,.50],[.15,.18,.075],navy);
+ ball(head,[s*.235,.62,.558],[.085,.105,.035],white);
+ ball(head,[s*.235,.62,.586],[.038,.06,.02],dark);
+ link(head,[s*.12,.83,.53],[s*.36,.80,.51],.045,navy);
 }
-box(head,[-.08,1.0,.61],[.19,.25,.07],light,.025);
-// Chest star
-const starShape=new THREE.Shape();starShape.moveTo(0,.22);for(let i=1;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.22:.095;starShape.lineTo(Math.cos(a)*r,Math.sin(a)*r)}starShape.closePath();
-const star=mesh(new THREE.ExtrudeGeometry(starShape,{depth:.035,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:1}),light);star.position.set(-.22,1.83,.54);
-// Shoulder pads and arms, separate upper and forearm pivots.
+// Lower face, nose, jaw and firm mouth.
+ball(head,[0,.31,.49],[.34,.23,.17],skin);
+ball(head,[0,.42,.61],[.07,.09,.06],skin);
+tor(head,[0,.24,.615],.105,.018,navy,Math.PI);
+for(const s of [-1,1])ball(head,[s*.25,.24,.43],[.14,.13,.13],skin);
+// Articulated arms with shoulder, bicep, elbow, bracer and glove.
 const arms=[];
 for(const s of [-1,1]){
- sphere(hero,[s*.70,2.34,0],[.30,.27,.32],mid);
- const upper=new THREE.Group();hero.add(upper);upper.position.set(s*.72,2.30,0);
- between(upper,[0,0,0],[0,-.48,.02],.19,blue);
- sphere(upper,[0,-.49,.02],[.20,.19,.21],mid);
- const fore=new THREE.Group();upper.add(fore);fore.position.set(0,-.49,.02);
- between(fore,[0,0,0],[0,-.48,.06],.17,blue);
- torus(fore,[0,-.40,.06],.17,.045,light,Math.PI/2);
- sphere(fore,[0,-.56,.10],[.20,.18,.20],red);
- arms.push({upper,fore});
+ const shoulder=new THREE.Group();hero.add(shoulder);shoulder.position.set(s*.69,2.30,0);
+ ball(shoulder,[0,0,0],[.31,.30,.32],blue2);
+ link(shoulder,[0,-.06,0],[s*.04,-.48,.05],.205,blue);
+ ball(shoulder,[s*.04,-.49,.05],[.215,.20,.22],blue2);
+ const fore=new THREE.Group();shoulder.add(fore);fore.position.set(s*.04,-.49,.05);
+ link(fore,[0,0,0],[s*.02,-.47,.13],.18,blue);
+ tor(fore,[s*.02,-.36,.11],.185,.045,steel,Math.PI/2);
+ ball(fore,[s*.02,-.53,.15],[.22,.20,.22],red);
+ ball(fore,[s*.02,-.66,.22],[.20,.17,.20],navy);
+ arms.push({shoulder,fore});
 }
-// Back harness; shield dock is placed against upper back.
-const harness=box(hero,[0,2.17,-.49],[.84,.82,.15],dark,.14);
-const shield=new THREE.Group();hero.add(shield);shield.scale.setScalar(1);
-const disk=cylinder(shield,[0,0,0],.91,.91,.18,red,48);disk.rotation.x=Math.PI/2;
-for(const [r,m] of [[.72,light],[.49,blue],[.25,light]]){const ring=torus(shield,[0,0,.105],r,.075,m,0)}
-sphere(shield,[0,0,.17],[.20,.20,.055],red);
-const shieldStar=mesh(new THREE.ExtrudeGeometry(starShape,{depth:.06,bevelEnabled:true,bevelSize:.01,bevelThickness:.01,bevelSegments:1}),light,shield);shieldStar.position.set(-.22,-.22,.19);shieldStar.scale.set(.85,.85,1);
-const backPos=new THREE.Vector3(0,2.20,-.61);
-function mountBack(){if(shield.parent!==hero){shield.removeFromParent();hero.add(shield)}shield.position.copy(backPos);shield.rotation.set(0,Math.PI,0);shield.scale.setScalar(1)}
-function attachHand(){const f=arms[0].fore;if(shield.parent!==f){shield.removeFromParent();f.add(shield)}shield.position.set(0,-.43,.23);shield.rotation.set(0,0,0);shield.scale.setScalar(1)}
-function detachAt(pos,rot=0){if(shield.parent!==hero){hero.attach(shield)}shield.position.copy(pos);shield.rotation.set(0,0,rot)}
-mountBack();
-// Floor and lighting.
-const floor=mesh(new THREE.PlaneGeometry(100,100),mat(0x242830),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-.01;
-scene.add(new THREE.HemisphereLight(0xffffff,0x353b45,1.35));
-const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(5,8,6);scene.add(key);
-const rim=new THREE.DirectionalLight(0xffffff,1.4);rim.position.set(-5,5,-5);scene.add(rim);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2.1,0);controls.enableDamping=true;controls.dampingFactor=.07;controls.minDistance=4.6;controls.maxDistance=14;controls.maxPolarAngle=Math.PI*.49;
+// Shield: concentric raised rings and central star, facing outward along local +Z.
+const shield=new THREE.Group();
+cyl(shield,[0,0,0],.96,.96,.19,red,64).rotation.x=Math.PI/2;
+for(const [r,m] of [[.77,white],[.55,red],[.34,white]])tor(shield,[0,0,.115],r,.085,m,0);
+ball(shield,[0,0,.16],[.22,.22,.075],blue);
+star(shield,-.17,-.17,.225,.72);
+const shieldBack=new THREE.Group();hero.add(shieldBack);
+const backAnchor=new THREE.Vector3(0,2.12,-.57);
+function putBack(){if(shield.parent!==hero)hero.attach(shield);shield.position.copy(backAnchor);shield.rotation.set(0,Math.PI,0);shield.scale.setScalar(1)}
+function putHand(){const f=arms[0].fore;if(shield.parent!==f)f.attach(shield);shield.position.set(0,-.48,.22);shield.rotation.set(0,0,0);shield.scale.setScalar(.94)}
+function moveShield(pos,rot=0){if(shield.parent!==hero)hero.attach(shield);shield.position.copy(pos);shield.rotation.set(0,0,rot)}
+putBack();
+// Floor, soft studio lighting.
+const floor=add(new THREE.PlaneGeometry(100,100),material(0x24272d),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-.015;
+scene.add(new THREE.HemisphereLight(0xe5edff,0x30333b,1.15));
+const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(-4,7,6);scene.add(key);
+const fill=new THREE.DirectionalLight(0x9bb9e0,.8);fill.position.set(5,3,-4);scene.add(fill);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2.05,0);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=4.5;controls.maxDistance=14;controls.maxPolarAngle=Math.PI*.49;
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
-const V=(x,y,z)=>new THREE.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
-const sel=document.querySelector('#anim');let mode='idle',start=0;const clock=new THREE.Clock();let time=0;
-function idle(t){
- hero.rotation.set(-.06,.62+Math.sin(t*.42)*.012,.015);
- hero.position.y=.015+Math.sin(t*2.1)*.018;
- head.rotation.set(.025+Math.sin(t*1.4)*.018,Math.sin(t*.8)*.025,-.018);
- // Clear boxer silhouette: lead left shoulder forward, left fist forward; right fist guards jaw.
- arms[0].upper.rotation.set(-.52,.12,-.26+Math.sin(t*1.8)*.012);
- arms[0].fore.rotation.set(-.22,0,-.10);
- arms[1].upper.rotation.set(.34,-.16,.32+Math.sin(t*1.8)*.01);
- arms[1].fore.rotation.set(-.55,0,.12);
- legs[0].rotation.set(-.035+Math.sin(t*1.3)*.012,0,-.07);
- legs[1].rotation.set(.035-Math.sin(t*1.3)*.012,0,.07);
- mountBack();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)};
+const select=document.querySelector('#anim');let mode='idle',started=0,elapsed=0;const clock=new THREE.Clock();
+function poseIdle(t){
+ hero.rotation.set(-.055,.52+Math.sin(t*.5)*.012,.018);hero.position.y=.018+Math.sin(t*2)*.014;
+ head.rotation.set(.015+Math.sin(t*1.3)*.012,Math.sin(t*.7)*.018,-.02);
+ // Angled, forward-leaning guard: lead arm extended, rear fist beside jaw.
+ arms[0].shoulder.rotation.set(-.48,.10,-.34+Math.sin(t*1.7)*.012);arms[0].fore.rotation.set(-.22,0,-.12);
+ arms[1].shoulder.rotation.set(.28,-.12,.38+Math.sin(t*1.5)*.01);arms[1].fore.rotation.set(-.48,0,.10);
+ legs[0].rotation.set(-.045,0,-.08);legs[1].rotation.set(.035,0,.08);
+ putBack();
 }
-function action(p){
- hero.rotation.set(0,.38,0);hero.position.set(0,0,0);head.rotation.set(0,0,0);
+function drawShield(q){
+ const t=ease(q);const p=V(mix(backAnchor.x,-.78,t),mix(backAnchor.y,1.77,t),mix(backAnchor.z,.63,t));
+ moveShield(p,mix(Math.PI,0,t));
+ arms[0].shoulder.rotation.set(mix(-.48,-.92,t),.04,mix(-.34,-.48,t));
+ arms[0].fore.rotation.set(-.18,0,-.06);
+}
+function playAction(p){
+ hero.position.y=0;head.rotation.set(0,0,0);
  if(mode==='attack1'){
-  if(p<.24){const q=ease(p/.24);detachAt(V(mix(backPos.x,-.83,q),mix(backPos.y,1.73,q),mix(backPos.z,.66,q)),mix(Math.PI,0,q));arms[0].upper.rotation.set(mix(-.52,-.9,q),0,mix(-.26,-.4,q))}
-  else if(p<.44){attachHand();arms[0].upper.rotation.set(-.9,0,-.4);arms[0].fore.rotation.set(-.2,0,-.1)}
-  else if(p<.72){attachHand();const q=ease((p-.44)/.28);arms[0].upper.rotation.set(mix(-.9,-1.28,q),0,mix(-.4,-.75,q));arms[0].fore.rotation.set(-.1,0,mix(-.1,.22,q));hero.rotation.y=mix(.38,-.12,q);legs[0].rotation.x=-.18*q;legs[1].rotation.x=.10*q}
-  else {const q=ease((p-.72)/.28);detachAt(V(mix(-.70,-.83,q),mix(1.73,backPos.y,q),mix(.66,backPos.z,q)),mix(0,Math.PI,q));arms[0].upper.rotation.set(mix(-1.28,-.52,q),0,mix(-.75,-.26,q));hero.rotation.y=mix(-.12,.62,q);if(p>.94)mountBack()}
+  if(p<.28)drawShield(p/.28);
+  else if(p<.48){putHand();arms[0].shoulder.rotation.set(-.9,0,-.45);arms[0].fore.rotation.set(-.2,0,-.08)}
+  else if(p<.72){putHand();const q=ease((p-.48)/.24);arms[0].shoulder.rotation.set(mix(-.9,-1.28,q),0,mix(-.45,-.78,q));arms[0].fore.rotation.set(-.1,0,.16*q);hero.rotation.y=mix(.52,-.08,q);legs[0].rotation.x=-.14*q;legs[1].rotation.x=.08*q}
+  else {const q=ease((p-.72)/.28);moveShield(V(mix(-.78,backAnchor.x,q),mix(1.77,backAnchor.y,q),mix(.63,backAnchor.z,q)),mix(0,Math.PI,q));arms[0].shoulder.rotation.set(mix(-1.28,-.48,q),0,mix(-.78,-.34,q));hero.rotation.y=mix(-.08,.52,q);if(p>.96)putBack()}
  }else if(mode==='attack2'){
-  if(p<.22){const q=ease(p/.22);detachAt(V(mix(backPos.x,-.83,q),mix(backPos.y,1.73,q),mix(backPos.z,.66,q)),mix(Math.PI,0,q));arms[0].upper.rotation.set(mix(-.52,-1.05,q),0,-.4)}
-  else if(p<.36){attachHand();arms[0].upper.rotation.set(-1.05,0,-.4);arms[0].fore.rotation.set(-.35,0,0)}
-  else if(p<.46){detachAt(V(-.70,1.73,mix(.72,2.6,ease((p-.36)/.10))),Math.PI*2*(p-.36)/.10);arms[0].upper.rotation.set(-.7,0,-.2)}
-  else if(p<.84){const q=(p-.46)/.38;const z=2.6+q*5.4;const x=-.70+Math.sin(q*Math.PI*2)*.32;const y=1.73+Math.sin(q*Math.PI)*.55;detachAt(V(x,y,z),q*Math.PI*8)}
-  else if(p<.94){const q=ease((p-.84)/.10);detachAt(V(mix(-.70,-.70,q),mix(2.28,1.73,q),mix(8,0.72,q)),mix(Math.PI*8,Math.PI*10,q))}
-  else {attachHand();arms[0].upper.rotation.set(-1.05,0,-.4);if(p>.985)mountBack()}
+  if(p<.27)drawShield(p/.27);
+  else if(p<.39){putHand();arms[0].shoulder.rotation.set(-1.02,0,-.45);arms[0].fore.rotation.set(-.3,0,0)}
+  else if(p<.48){const q=ease((p-.39)/.09);moveShield(V(-.78,1.77,mix(.72,2.4,q)),q*Math.PI*2);arms[0].shoulder.rotation.set(mix(-1.02,-.72,q),0,-.2)}
+  else if(p<.83){const q=(p-.48)/.35;moveShield(V(-.78+Math.sin(q*Math.PI*2)*.16,1.77+Math.sin(q*Math.PI)*.25,2.4+q*5.8),q*Math.PI*8)}
+  else if(p<.94){const q=ease((p-.83)/.11);moveShield(V(-.78,2.02*(1-q)+1.77*q,8.2*(1-q)+.72*q),Math.PI*8+q*Math.PI*2)}
+  else {putHand();arms[0].shoulder.rotation.set(-1.02,0,-.45);if(p>.985)putBack()}
  }else{
-  if(p<.20){const q=ease(p/.20);detachAt(V(mix(backPos.x,-.83,q),mix(backPos.y,1.73,q),mix(backPos.z,.66,q)),mix(Math.PI,0,q))}
-  else if(p<.80){attachHand();arms[0].upper.rotation.set(-1.22,0,-.55);arms[0].fore.rotation.set(-.28,0,-.08)}
-  else {const q=ease((p-.80)/.20);detachAt(V(-.83,1.73,mix(.66,backPos.z,q)),mix(0,Math.PI,q));arms[0].upper.rotation.set(mix(-1.22,-.52,q),0,mix(-.55,-.26,q));if(p>.98)mountBack()}
+  if(p<.27)drawShield(p/.27);
+  else if(p<.78){putHand();arms[0].shoulder.rotation.set(-1.18,0,-.55);arms[0].fore.rotation.set(-.28,0,-.08);hero.rotation.y=.28}
+  else {const q=ease((p-.78)/.22);moveShield(V(mix(-.78,backAnchor.x,q),mix(1.77,backAnchor.y,q),mix(.63,backAnchor.z,q)),mix(0,Math.PI,q));arms[0].shoulder.rotation.set(mix(-1.18,-.48,q),0,mix(-.55,-.34,q));if(p>.98)putBack()}
  }
 }
-sel.addEventListener('change',()=>{mode=sel.value;start=time});
-renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.04);time+=dt;
- if(mode==='idle')idle(time);else{const duration=mode==='attack2'?7:mode==='attack3'?5:5.5;const p=(time-start)/duration;if(p>=1){mode='idle';sel.value='idle';idle(time)}else action(p)}
- controls.update();renderer.render(scene,camera)});
-window.addEventListener('error',e=>{const n=document.querySelector('#error');n.style.display='block';n.textContent=e.message});
+select.addEventListener('change',()=>{mode=select.value;started=elapsed});
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;if(mode==='idle')poseIdle(elapsed);else{const duration=mode==='attack2'?6.5:5;const p=(elapsed-started)/duration;if(p>=1){mode='idle';select.value='idle';poseIdle(elapsed)}else playAction(p)}controls.update();renderer.render(scene,camera)});
 </script></body></html>
