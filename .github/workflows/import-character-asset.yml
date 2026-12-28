@@ -1,0 +1,28 @@
+name: Import animated character asset
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/import-character-asset.yml
+permissions:
+  contents: write
+jobs:
+  import-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download attached GLB while temporary source is available
+        run: |
+          mkdir -p assets
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://v3b.fal.media/files/b/0ab8389f/HeesyYHn2TsKHQhH7PCCU_mint-animated-cartoon-human-skeleton.glb" \
+            --output assets/captain-america-rig-base.glb
+          test -s assets/captain-america-rig-base.glb
+          file assets/captain-america-rig-base.glb
+      - name: Commit permanent model asset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/captain-america-rig-base.glb
+          git commit -m "Add animated Captain America rig base" || exit 0
+          git push
