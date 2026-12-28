@@ -36,27 +36,28 @@ for(const s of [-1,1]){
  // tiny vinyl eye catchlight
  sphere(head,[s*.39-.035,.39,.842],[.025,.035,.012],white,24);
 }
-// Smooth molded full-face mask made from a real 2D shape with clean openings.
-// This avoids the jagged, grid-like edges from cutting holes out of a low-res mesh.
+// Early square-edged Captain mask style: a single rounded rectangular blue faceplate.
 const maskShape=new THREE.Shape();
-maskShape.absellipse(0,.30,.79,.91,0,Math.PI*2,false,0);
+const mw=.82,mh=.91,cr=.20,cy=.30;
+maskShape.moveTo(-mw+cr,cy-mh);
+maskShape.lineTo(mw-cr,cy-mh);maskShape.quadraticCurveTo(mw,cy-mh,mw,cy-mh+cr);
+maskShape.lineTo(mw,cy+mh-cr);maskShape.quadraticCurveTo(mw,cy+mh,mw-cr,cy+mh);
+maskShape.lineTo(-mw+cr,cy+mh);maskShape.quadraticCurveTo(-mw,cy+mh,-mw,cy+mh-cr);
+maskShape.lineTo(-mw,cy-mh+cr);maskShape.quadraticCurveTo(-mw,cy-mh,-mw+cr,cy-mh);
 const leftEye=new THREE.Path();leftEye.absellipse(-.39,.31,.205,.155,0,Math.PI*2,true,0);
 const rightEye=new THREE.Path();rightEye.absellipse(.39,.31,.205,.155,0,Math.PI*2,true,0);
 const mouthHole=new THREE.Path();mouthHole.absellipse(0,-.34,.235,.105,0,Math.PI*2,true,0);
 maskShape.holes.push(leftEye,rightEye,mouthHole);
-const mask=add(new THREE.ExtrudeGeometry(maskShape,{depth:.035,bevelEnabled:true,bevelSize:.018,bevelThickness:.012,bevelSegments:4}),blue,head);
+const mask=add(new THREE.ExtrudeGeometry(maskShape,{depth:.04,bevelEnabled:true,bevelSize:.025,bevelThickness:.018,bevelSegments:4}),blue,head);
 mask.position.set(0,0,.805);
-// White wing marks are mirrored and attached to BOTH temples of the mask.
+// Symmetrical white wing insignias, one on each temple.
 function templeWing(side){
  const w=new THREE.Shape();
- w.moveTo(0,0);w.quadraticCurveTo(.09,.10,.20,.10);
- w.lineTo(.38,.19);w.quadraticCurveTo(.32,.09,.24,.025);
- w.lineTo(.40,.045);w.quadraticCurveTo(.29,-.035,.18,-.075);
- w.lineTo(.29,-.16);w.quadraticCurveTo(.14,-.12,.07,-.07);
- w.quadraticCurveTo(.02,-.035,0,0);w.closePath();
- const wing=add(new THREE.ExtrudeGeometry(w,{depth:.018,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2}),white,head);
- wing.position.set(side*.55,.67,.854);
- wing.scale.x=side;
+ w.moveTo(0,0);w.lineTo(.13,.085);w.lineTo(.34,.18);
+ w.lineTo(.27,.075);w.lineTo(.42,.09);w.lineTo(.29,-.015);
+ w.lineTo(.36,-.14);w.lineTo(.19,-.09);w.lineTo(.08,-.06);w.closePath();
+ const wing=add(new THREE.ExtrudeGeometry(w,{depth:.022,bevelEnabled:true,bevelSize:.009,bevelThickness:.008,bevelSegments:2}),white,head);
+ wing.position.set(side*.55,.67,.858);wing.scale.x=side;
 }
 templeWing(-1);templeWing(1);
 // Black vinyl eyes remain centered in the two open eye sockets; mouth opening exposes the face.
@@ -82,7 +83,7 @@ const body=new THREE.Group();hero.add(body);body.position.y=1.42;
  }
  for(let j=0;j<profile.length-1;j++)for(let i=0;i<radial;i++){
   const a=j*(radial+1)+i,b=a+1,c=(j+1)*(radial+1)+i,d=c+1;
-  indices.push(a,b,c,b,d,c);
+  indices.push(a,c,b,b,c,d); // outward-facing triangles; prevents the torso from appearing transparent
  }
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
