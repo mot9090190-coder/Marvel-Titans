@@ -36,38 +36,48 @@ for(const s of [-1,1]){
  // tiny vinyl eye catchlight
  sphere(head,[s*.39-.035,.39,.842],[.025,.035,.012],white,24);
 }
-// Full-face mask built as a curved surface that follows the head.
-// Eye and mouth areas are deliberately left open; this is not a flat side plate.
+// One continuous curved mask wraps from cheek to cheek and around the sides
+// of the head. It is a spherical shell patch, not a flat plane stuck to the front.
 {
  const positions=[],indices=[];
- const nx=72,ny=72,x0=-.86,x1=.86,y0=-.60,y1=1.22;
- const inOpening=(x,y)=>{
+ const nx=144,ny=100;
+ const theta0=-1.43,theta1=1.43,phi0=-.91,phi1=.94;
+ const point=(u,v)=>{
+   const th=theta0+(theta1-theta0)*u, ph=phi0+(phi1-phi0)*v;
+   const x=1.025*Math.sin(th)*Math.cos(ph);
+   const y=.38+.965*Math.sin(ph);
+   const z=.852*Math.cos(th)*Math.cos(ph)+.018;
+   return [x,y,z];
+ };
+ const opening=(x,y)=>{
    const eyeL=((x+.39)/.205)**2+((y-.31)/.155)**2<1;
    const eyeR=((x-.39)/.205)**2+((y-.31)/.155)**2<1;
-   const mouth=(x/.23)**2+((y+.34)/.105)**2<1;
+   const mouth=(x/.235)**2+((y+.34)/.105)**2<1;
    return eyeL||eyeR||mouth;
  };
- const vertex=(x,y)=>{
-   const q=1-(x/1.02)**2-((y-.38)/.96)**2;
-   return [x,y,.84*Math.sqrt(Math.max(.015,q))+.026];
- };
- for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-   const x=x0+(x1-x0)*i/nx,y=y0+(y1-y0)*j/ny;
-   positions.push(...vertex(x,y));
- }
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)positions.push(...point(i/nx,j/ny));
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-   const x=x0+(x1-x0)*(i+.5)/nx,y=y0+(y1-y0)*(j+.5)/ny;
-   if(inOpening(x,y))continue;
+   const [x,y]=point((i+.5)/nx,(j+.5)/ny);
+   if(opening(x,y))continue;
    const a=j*(nx+1)+i,b=a+1,d=(j+1)*(nx+1)+i,e=d+1;
-   indices.push(a,b,d,b,e,d);
+   indices.push(a,d,b,b,d,e);
  }
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
  geo.setIndex(indices);geo.computeVertexNormals();
  const faceMask=add(geo,blue,head);
  faceMask.material.side=THREE.DoubleSide;
+ // Fine raised edge gives the mask a deliberate molded-vinyl silhouette.
+ const edgePts=[];
+ for(let i=0;i<=80;i++)edgePts.push(new THREE.Vector3(...point(i/80,0)));
+ for(let j=1;j<=80;j++)edgePts.push(new THREE.Vector3(...point(1,j/80)));
+ for(let i=79;i>=0;i--)edgePts.push(new THREE.Vector3(...point(i/80,1)));
+ for(let j=79;j>0;j--)edgePts.push(new THREE.Vector3(...point(0,j/80)));
+ const edgeGeo=new THREE.BufferGeometry().setFromPoints(edgePts);
+ const edge=new THREE.LineLoop(edgeGeo,new THREE.LineBasicMaterial({color:0x0b2d5a}));
+ head.add(edge);
 }
-// Keep eye openings visibly clear; original black vinyl eyes sit behind the mask.
+// Black vinyl eyes remain centered in the two open eye sockets; mouth opening exposes the face.
 // Cleaner compact chest silhouette: one torso volume, no stacked shoulder
 // bulge and no round red belly medallion.
 const body=new THREE.Group();hero.add(body);body.position.y=1.42;
@@ -77,15 +87,19 @@ sphere(body,[0,.06,0],[.61,.23,.42],navy,48);
 star(body,[0,.53,.443],.39,.018);
 for(let i=0;i<3;i++)box(body,[.12,.20-i*.12,.426],[.48,.045,.025],i===1?red:white);
 box(body,[0,-.03,.43],[.72,.12,.07],gold);
-// Short legs and oversized toy boots.
+// Two fully connected short toy legs: visible thighs, knees, shins and boots.
 const legs=[];
 for(const s of [-1,1]){
- const leg=new THREE.Group();hero.add(leg);leg.position.set(s*.30,.70,0);legs.push(leg);
- sphere(leg,[0,-.12,0],[.25,.25,.25],blue,40);
- link(leg,[0,-.12,0],[0,-.39,.02],.17,blue);
- sphere(leg,[0,-.42,.12],[.26,.19,.34],navy,40);
- box(leg,[0,-.55,.13],[.49,.075,.60],black);
- tor(leg,[0,-.28,.02],.18,.035,red,Math.PI/2);
+ const leg=new THREE.Group();hero.add(leg);leg.position.set(s*.30,1.12,0);legs.push(leg);
+ // Upper legs overlap the torso hem so there is no floating gap.
+ sphere(leg,[0,-.17,0],[.245,.34,.245],blue,48);
+ // Knee joint and a distinct lower-leg segment.
+ sphere(leg,[0,-.43,.015],[.205,.205,.215],blueHi,40);
+ link(leg,[0,-.48,.015],[0,-.83,.055],.155,blue,.145);
+ // Broad ankle cuff and sculpted boot, both clearly below the torso.
+ tor(leg,[0,-.78,.055],.158,.035,red,Math.PI/2);
+ sphere(leg,[0,-.91,.16],[.255,.17,.36],navy,48);
+ box(leg,[0,-1.035,.17],[.49,.085,.60],black);
 }
 // Stubby segmented arms with large rounded gloves.
 const arms=[];
