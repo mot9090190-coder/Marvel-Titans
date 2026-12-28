@@ -46,38 +46,42 @@ for(const side of [-1,1]){
 // Cleaner compact chest silhouette: one torso volume, no stacked shoulder
 // bulge and no round red belly medallion.
 const body=new THREE.Group();hero.add(body);body.position.y=1.42;
-// Smooth red suit torso with a narrow waist and broad vinyl chest.
+// Sculpted anatomical torso: chest taper, rib cage, waist and defined abdomen.
 {
- const profile=[[-.20,.39,.29],[-.12,.46,.33],[.04,.52,.37],[.25,.59,.41],[.49,.65,.445],[.73,.64,.435],[.94,.57,.395],[1.09,.45,.33],[1.16,.34,.27]];
- const radial=64,verts=[],indices=[];
+ const profile=[[-.28,.39,.29],[-.20,.43,.32],[-.08,.46,.34],[.10,.51,.37],[.31,.59,.415],[.53,.66,.45],[.73,.68,.455],[.91,.61,.42],[1.08,.48,.35],[1.17,.34,.27]];
+ const radial=96,verts=[],indices=[];
  for(let j=0;j<profile.length;j++){const [y,rx,rz]=profile[j];for(let i=0;i<=radial;i++){const a=i/radial*Math.PI*2;verts.push(Math.cos(a)*rx,y,Math.sin(a)*rz)}}
  for(let j=0;j<profile.length-1;j++)for(let i=0;i<radial;i++){const a=j*(radial+1)+i,b=a+1,c=(j+1)*(radial+1)+i,d=c+1;indices.push(a,c,b,b,c,d)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();add(g,red,body);
 }
-// Black chest harness and shoulder straps.
+// Chest and abdominal muscle contours integrated into the suit silhouette.
 for(const side of [-1,1]){
- const strap=box(body,[side*.34,.53,.365],[.13,.94,.075],black);strap.rotation.z=side*-.30;
- sphere(body,[side*.47,.91,.02],[.22,.22,.24],black,40);
+ const pec=sphere(body,[side*.285,.68,.354],[.285,.205,.105],redHi,48);pec.rotation.y=side*-.12;
+ const oblique=sphere(body,[side*.365,.12,.295],[.105,.27,.07],redHi,40);oblique.rotation.z=side*-.20;
 }
-// Wide black utility belt with compact pouches.
-box(body,[0,-.08,.355],[.94,.16,.10],black);
-for(const side of [-1,1])box(body,[side*.39,-.08,.425],[.18,.22,.10],steel);
-box(body,[0,-.08,.43],[.20,.15,.08],gold);
-// Small red-and-black chest insignia.
-sphere(body,[0,.56,.425],[.19,.19,.035],black,40);
-sphere(body,[0,.56,.466],[.12,.12,.025],redHi,40);
-box(body,[0,.56,.493],[.035,.15,.018],white);
+for(let row=0;row<3;row++)for(const side of [-1,1]){
+ const y=.39-row*.19;
+ const abs=sphere(body,[side*.145,y,.367-row*.015],[.125,.085,.055],redHi,40);abs.rotation.z=side*-.08;
+}
+// Harness straps and shoulder armor.
+for(const side of [-1,1]){
+ const strap=box(body,[side*.34,.53,.435],[.115,.93,.055],black);strap.rotation.z=side*-.30;
+ sphere(body,[side*.47,.91,.02],[.20,.20,.22],black,40);
+}
 // Compact hip bridge.
 sphere(hero,[0,1.235,0],[.55,.19,.345],black,48);
-// Two clean, tapered leg forms: no stacked knee balls or thick cylinder shins.
+// Anatomically shaped legs with smooth thigh-to-knee-to-calf transitions.
 const legs=[];
 for(const side of [-1,1]){
  const leg=new THREE.Group();hero.add(leg);leg.position.set(side*.30,1.12,0);legs.push(leg);
- const profile=[new THREE.Vector2(0,-.86),new THREE.Vector2(.13,-.86),new THREE.Vector2(.145,-.77),new THREE.Vector2(.14,-.62),new THREE.Vector2(.155,-.43),new THREE.Vector2(.19,-.24),new THREE.Vector2(.215,-.10),new THREE.Vector2(.205,.04),new THREE.Vector2(.15,.17),new THREE.Vector2(0,.19)];
- add(new THREE.LatheGeometry(profile,48),red,leg);
- sphere(leg,[0,-.57,.05],[.15,.24,.17],black,40);
- sphere(leg,[0,-.79,.13],[.19,.16,.285],black,48);
- sphere(leg,[0,-.82,.34],[.16,.095,.105],redHi,32);
+ const profile=[new THREE.Vector2(0,-.91),new THREE.Vector2(.105,-.91),new THREE.Vector2(.125,-.83),new THREE.Vector2(.135,-.72),new THREE.Vector2(.155,-.59),new THREE.Vector2(.17,-.48),new THREE.Vector2(.19,-.34),new THREE.Vector2(.215,-.17),new THREE.Vector2(.22,-.04),new THREE.Vector2(.205,.09),new THREE.Vector2(.16,.20),new THREE.Vector2(.11,.27),new THREE.Vector2(0,.28)];
+ add(new THREE.LatheGeometry(profile,64),red,leg);
+ const quad=sphere(leg,[side*.015,-.10,.105],[.155,.31,.105],redHi,48);quad.rotation.z=-side*.06;
+ sphere(leg,[0,-.57,.095],[.13,.235,.105],redHi,48);
+ sphere(leg,[0,-.39,.17],[.145,.13,.055],black,40);
+ sphere(leg,[0,-.64,.17],[.12,.20,.045],black,40);
+ sphere(leg,[0,-.82,.13],[.17,.13,.245],black,48);
+ sphere(leg,[0,-.85,.315],[.145,.075,.09],redHi,32);
 }
 // Compact segmented arms: red upper sleeves, black gauntlets and gloves.
 const arms=[];
@@ -92,15 +96,24 @@ for(const side of [-1,1]){
  sphere(fore,[side*.02,-.39,.18],[.20,.18,.21],black,40);
  arms.push({shoulder,fore});
 }
-// Two decorative sheathed swords cross behind the shoulders; no exposed blades.
-for(const side of [-1,1]){
- const sheath=new THREE.Group();hero.add(sheath);
- sheath.position.set(side*.22,2.02,-.39);sheath.rotation.z=side*.55;sheath.rotation.x=.10;
- const tube=cyl(sheath,[0,-.34,0],.075,.075,1.55,black,24);tube.rotation.z=.10;
- tor(sheath,[0,.40,0],.09,.025,steel,Math.PI/2);
- const grip=cyl(sheath,[0,.62,0],.055,.055,.42,black,20);grip.rotation.z=-.12;
- for(let n=0;n<3;n++)tor(sheath,[0,.50+n*.08,0],.055,.012,redHi,Math.PI/2);
+// Two detailed crossed katanas on the upper back; hilts stay below the head.
+function makeKatana(side){
+ const sword=new THREE.Group();hero.add(sword);
+ sword.position.set(side*.17,2.02,-.43);sword.rotation.z=side*.42;sword.rotation.x=.10;
+ const bladeShape=new THREE.Shape();
+ bladeShape.moveTo(-.045,-.02);bladeShape.quadraticCurveTo(-.025,-.55,.005,-1.23);
+ bladeShape.lineTo(.065,-1.24);bladeShape.quadraticCurveTo(.045,-.55,.045,-.02);bladeShape.closePath();
+ add(new THREE.ExtrudeGeometry(bladeShape,{depth:.035,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),steel,sword).position.z=.015;
+ const edgeShape=new THREE.Shape();edgeShape.moveTo(.046,-.04);edgeShape.quadraticCurveTo(.047,-.58,.064,-1.22);edgeShape.lineTo(.076,-1.22);edgeShape.quadraticCurveTo(.06,-.58,.058,-.04);edgeShape.closePath();
+ add(new THREE.ExtrudeGeometry(edgeShape,{depth:.012,bevelEnabled:false}),white,sword).position.z=.055;
+ const guard=add(new THREE.TorusGeometry(.115,.025,12,40),black,sword);guard.position.set(0,-.035,.035);guard.scale.set(1,.72,1);
+ cyl(sword,[0,.27,.02],.052,.052,.50,black,24);
+ for(let k=0;k<5;k++)tor(sword,[0,.08+k*.085,.05],.052,.009,redHi,Math.PI/2);
+ sphere(sword,[0,.535,.02],[.065,.055,.065],steel,24);
+ cyl(sword,[0,-.65,-.055],.067,.075,1.18,black,32);
+ tor(sword,[0,-.08,-.045],.075,.018,steel,Math.PI/2);
 }
+makeKatana(-1);makeKatana(1);
 // Soft studio stage.
 const floor=add(new THREE.PlaneGeometry(100,100),mat(0x252d3a,.9),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-.01;
 scene.add(new THREE.HemisphereLight(0xcbd8ec,0x303846,.82));
