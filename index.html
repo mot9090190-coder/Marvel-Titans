@@ -12,7 +12,7 @@
 </style>
 </head>
 <body>
-<div id="view"></div><div id="label">CAPTAIN AMERICA · CLAY STUDY</div><div id="hint">Перетаскивай — вращение · Колесо — масштаб</div><select id="anim"><option value="idle">Анимация: ожидание</option><option value="wave">Приветствие</option><option value="punch">Удар</option><option value="march">Марш</option><option value="jump">Прыжок</option></select><div id="error" style="display:none;position:fixed;inset:auto 12px 48px;padding:12px;background:#542b2b;color:white;border-radius:10px;font:13px system-ui;z-index:5"></div>
+<div id="view"></div><div id="label">CAPTAIN AMERICA · CLAY STUDY</div><div id="hint">Перетаскивай — вращение · Колесо — масштаб</div><select id="anim"><option value="idle">Стойка героя</option><option value="attack1">1 · Боковой удар щитом</option><option value="attack2">2 · Бросок щита</option><option value="attack3">3 · Защита щитом</option></select><div id="error" style="display:none;position:fixed;inset:auto 12px 48px;padding:12px;background:#542b2b;color:white;border-radius:10px;font:13px system-ui;z-index:5"></div>
 <script>window.addEventListener("error",e=>{const n=document.querySelector("#error");if(n){n.style.display="block";n.textContent="Ошибка загрузки 3D: "+(e.message||"unknown");}});window.addEventListener("unhandledrejection",e=>{const n=document.querySelector("#error");if(n){n.style.display="block";n.textContent="Ошибка 3D-модуля: "+(e.reason?.message||e.reason||"unknown");}});</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -100,12 +100,26 @@ tube([[-.12,2.52, .91],[0,2.48,.98],[.12,2.52,.91]],.022,darkClay);
 // Raised A emblem on forehead, extruded custom shape.
 const A=extrudeShape([[-.23,0],[-.09,.46],[.09,.46],[.23,0],[.10,0],[.055,.13],[-.055,.13],[-.10,0]],.09,white);A.position.set(-.23,3.72,.89);
 // Shield mounted on the LEFT forearm pivot, clear of the head.
-const shield=new THREE.Group();armPivots[0].add(shield);
-shield.position.set(-1.08,-.50,.48);shield.rotation.set(0,0,.35);shield.scale.set(.72,.72,.72);
-const disk=mesh(new THREE.CylinderGeometry(.78,.78,.15,28,1),red,shield);disk.rotation.x=Math.PI/2;
-for(const r of [.61,.43]){const ring=mesh(new THREE.TorusGeometry(r,.075,10,48),white,shield);ring.position.z=.105;}
-const innerRed=mesh(new THREE.TorusGeometry(.25,.055,10,48),red,shield);innerRed.position.z=.12;
+// Shield rests flat against a back harness. It is never parented to a swinging arm.
+const shield=new THREE.Group();group.add(shield);
+shield.scale.set(.68,.68,.68);
+const disk=mesh(new THREE.CylinderGeometry(.78,.78,.15,32,1),red,shield);disk.rotation.x=Math.PI/2;
+for(const r of [.61,.43]){const ring=mesh(new THREE.TorusGeometry(r,.065,8,40),white,shield);ring.position.z=.105;}
+const innerRed=mesh(new THREE.TorusGeometry(.25,.05,8,40),red,shield);innerRed.position.z=.12;
 const shStar=extrudeShape(starPts,.075,white,shield,.018);shStar.position.set(0,0,.13);shStar.scale.set(.68,.68,1);
+// Crossed leather back straps and metal shoulder fittings.
+tube([[-.48,2.25,-.43],[0,1.75,-.53],[.48,2.25,-.43]],.075,darkClay);
+tube([[.48,2.25,-.44],[0,1.75,-.54],[-.48,2.25,-.44]],.055,gold);
+for(const side of [-1,1]){ball(side*.69,2.15,-.05,.28,.25,.27,darkClay);ball(side*.69,2.15,.02,.22,.19,.23,midClay);}
+// Costume panel seams, shoulder plates, forearm guards and chest webbing.
+for(const side of [-1,1]){
+ const pad=ball(side*.68,2.02,0,.34,.27,.34,midClay);pad.rotation.z=side*.22;
+ const fore=rb(side*.79,1.42,.02,.30,.24,.34,.09,darkClay);fore.rotation.z=side*.18;
+ const strap=torus(side*.79,1.49,.02,.17,.035,gold,Math.PI/2);
+ tube([[side*.18,2.05,.48],[side*.30,1.83,.58],[side*.42,1.58,.48]],.025,white);
+}
+for(let k=0;k<3;k++){const y=1.88-k*.16;rb(0,y,.586,.17,.045,.035,.015,white);}
+
 // Ground and studio lights.
 const floor=mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x24272d,roughness:.95,metalness:0}),scene);floor.rotation.x=-Math.PI/2;floor.position.y=0;floor.receiveShadow=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x42464f,1.15));
@@ -115,17 +129,44 @@ const rim=new THREE.DirectionalLight(0xffffff,2.2);rim.position.set(-2,6,-6);sce
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2.25,0);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=5;controls.maxDistance=16;controls.maxPolarAngle=Math.PI*.49;
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 const animSelect=document.querySelector('#anim');let activeAnim='idle';animSelect.addEventListener('change',()=>activeAnim=animSelect.value);
-const clock=new THREE.Clock();let animTime=0;
-renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.04);animTime+=dt;const t=animTime;
- const left=armPivots[0],right=armPivots[1];
- left.rotation.z=-.95;right.rotation.z=2.12;
- left.rotation.x=0;right.rotation.x=0;
- group.position.y=0;group.rotation.z=0;group.rotation.y=0;
- if(activeAnim==='idle'){const breathe=Math.sin(t*2.2);left.rotation.z=-.95+breathe*.035;right.rotation.z=2.12-breathe*.045;group.position.y=.012+Math.sin(t*2.2)*.012;group.rotation.z=Math.sin(t*1.1)*.012;}
- if(activeAnim==='wave'){right.rotation.z=2.12+Math.sin(t*4.2)*.38;right.rotation.x=Math.sin(t*4.2)*.12;left.rotation.z=-.95+Math.sin(t*2)*.025;}
- if(activeAnim==='punch'){const hit=Math.pow(Math.max(0,Math.sin(t*2.2)),5);right.rotation.z=2.12-hit*.85;right.rotation.x=-hit*.20;group.rotation.y=Math.sin(t*2.2)*.045;}
- if(activeAnim==='march'){left.rotation.z=-.95+Math.sin(t*3.6)*.18;right.rotation.z=2.12-Math.sin(t*3.6)*.18;left.rotation.x=Math.sin(t*3.6)*.12;right.rotation.x=-Math.sin(t*3.6)*.12;group.position.y=Math.abs(Math.sin(t*3.6))*.035;}
- if(activeAnim==='jump'){const bounce=Math.max(0,Math.sin(t*2.6))*.22;group.position.y=bounce;left.rotation.z=-.95-Math.sin(t*2.6)*.12;right.rotation.z=2.12+Math.sin(t*2.6)*.12;}
+const clock=new THREE.Clock();let animTime=0,actionStart=0,actionName='idle';
+const backPos=new THREE.Vector3(0,2.28,-.67),handPos=new THREE.Vector3(-1.04,1.24,.64),guardPos=new THREE.Vector3(-.12,1.42,.98);
+const backRot=new THREE.Euler(0,Math.PI,0),handRot=new THREE.Euler(0,0,-.18),guardRot=new THREE.Euler(-.12,0,-.10);
+function mix(a,b,t){return a+(b-a)*t}function ease(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+function vecMix(a,b,t){return new THREE.Vector3(mix(a.x,b.x,t),mix(a.y,b.y,t),mix(a.z,b.z,t))}
+function poseShield(pos,rot){shield.position.copy(pos);shield.rotation.set(rot.x,rot.y,rot.z)}
+function resetPose(t){
+ const sway=Math.sin(t*1.25),breath=Math.sin(t*2.0);
+ // Confident three-quarter stance, elbows loose, hands subtly counter-swing.
+ group.rotation.set(0,.42+Math.sin(t*.65)*.018,Math.sin(t*.8)*.008);
+ group.position.y=.012+breath*.012;
+ armPivots[0].rotation.set(.02+sway*.035,0,-.70+sway*.075);
+ armPivots[1].rotation.set(-.02-sway*.025,0,1.90-sway*.09);
+ poseShield(backPos,backRot);
+}
+function runAction(name,p){
+ const a=armPivots[0],b=armPivots[1];
+ group.rotation.set(0,.42,0);group.position.y=0;
+ // Start every move with the shield on the back, then draw it deliberately.
+ if(name==='attack1'){
+  if(p<.24){let q=ease(p/.24);poseShield(vecMix(backPos,handPos,q),backRot);a.rotation.z=mix(-.70,-1.35,q);b.rotation.z=mix(1.9,1.25,q);}
+  else if(p<.62){let q=ease((p-.24)/.38);poseShield(vecMix(handPos,new THREE.Vector3(.78,1.62,.96),q),new THREE.Euler(0,0,mix(-.18,-1.15,q)));a.rotation.z=mix(-1.35,.35,q);b.rotation.z=mix(1.25,2.45,q);group.rotation.y=.42-q*.78;}
+  else {let q=ease((p-.62)/.38);poseShield(vecMix(new THREE.Vector3(.78,1.62,.96),backPos,q),handRot);a.rotation.z=mix(.35,-.70,q);b.rotation.z=mix(2.45,1.9,q);group.rotation.y=mix(-.36,.42,q);}
+ }else if(name==='attack2'){
+  if(p<.22){let q=ease(p/.22);poseShield(vecMix(backPos,handPos,q),backRot);a.rotation.z=mix(-.70,-1.5,q);b.rotation.z=mix(1.9,1.25,q);}
+  else if(p<.48){let q=(p-.22)/.26;poseShield(new THREE.Vector3(mix(handPos.x,1.0,q),mix(handPos.y,2.05,q)+Math.sin(q*Math.PI)*.8,mix(handPos.z,1.35,q)),new THREE.Euler(q*2,0,-q*4));a.rotation.z=mix(-1.5,-2.0,ease(q));group.rotation.y=.42-q*.18;}
+  else if(p<.78){let q=(p-.48)/.30;poseShield(new THREE.Vector3(mix(1.0,handPos.x,q),mix(2.05,handPos.y,q)+Math.sin(q*Math.PI)*.65,mix(1.35,handPos.z,q)),new THREE.Euler((1-q)*2,0,(1-q)*-4));a.rotation.z=mix(-2.0,-1.2,ease(q));}
+  else {let q=ease((p-.78)/.22);poseShield(vecMix(handPos,backPos,q),backRot);a.rotation.z=mix(-1.2,-.70,q);b.rotation.z=mix(1.25,1.9,q);}
+ }else if(name==='attack3'){
+  if(p<.27){let q=ease(p/.27);poseShield(vecMix(backPos,guardPos,q),new THREE.Euler(mix(0,guardRot.x,q),0,mix(0,guardRot.z,q)));group.position.y=-.38*q;group.rotation.z=-.12*q;a.rotation.z=mix(-.70,-1.55,q);b.rotation.z=mix(1.9,2.5,q);}
+  else if(p<.72){poseShield(guardPos,guardRot);group.position.y=-.38;group.rotation.z=-.12;a.rotation.z=-1.55;b.rotation.z=2.5;}
+  else {let q=ease((p-.72)/.28);poseShield(vecMix(guardPos,backPos,q),new THREE.Euler(mix(guardRot.x,0,q),0,mix(guardRot.z,0,q)));group.position.y=-.38*(1-q);group.rotation.z=-.12*(1-q);a.rotation.z=mix(-1.55,-.70,q);b.rotation.z=mix(2.5,1.9,q);}
+ }
+}
+animSelect.addEventListener('change',()=>{actionName=animSelect.value;actionStart=animTime;});
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.04);animTime+=dt;
+ if(actionName==='idle'){resetPose(animTime);}
+ else {const duration=actionName==='attack2'?4.4:actionName==='attack3'?3.8:3.4;const p=(animTime-actionStart)/duration;if(p>=1){actionName='idle';animSelect.value='idle';resetPose(animTime);}else runAction(actionName,p);}
  controls.update();renderer.render(scene,camera)});
 </script>
 </body></html>
