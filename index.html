@@ -144,12 +144,13 @@ const controls=new OrbitControls(camera,renderer.domElement);controls.target.set
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 let mode='idle',started=0,elapsed=0;const clock=new THREE.Clock(),select=document.querySelector('#anim');
-function idle(t){hero.rotation.set(-.04,.42+Math.sin(t*.65)*.018,.015);hero.position.y=.018+Math.sin(t*2)*.012;head.rotation.set(.015+Math.sin(t)*.01,Math.sin(t*.6)*.02,-.025);arms[0].shoulder.rotation.set(-.42,.04,-.32);arms[0].fore.rotation.set(-.18,0,-.08);arms[1].shoulder.rotation.set(.25,-.08,.38);arms[1].fore.rotation.set(-.42,0,.08);legs[0].rotation.z=-.045+Math.sin(t*1.2)*.012;legs[1].rotation.z=.045-Math.sin(t*1.2)*.012;legs[0].rotation.x=Math.sin(t*.8)*.012;legs[1].rotation.x=-Math.sin(t*.8)*.012;legs[0].position.z=0;legs[1].position.z=0;attachBack()}
+function idle(t){hero.rotation.set(-.04,.42+Math.sin(t*.65)*.018,.015);hero.position.y=.018+Math.sin(t*2)*.012;body.rotation.set(0,0,0);head.rotation.set(.015+Math.sin(t)*.01,Math.sin(t*.6)*.02,-.025);arms[0].shoulder.rotation.set(-.42,.04,-.32);arms[0].fore.rotation.set(-.18,0,-.08);arms[1].shoulder.rotation.set(.25,-.08,.38);arms[1].fore.rotation.set(-.42,0,.08);legs[0].rotation.z=-.045+Math.sin(t*1.2)*.012;legs[1].rotation.z=.045-Math.sin(t*1.2)*.012;legs[0].rotation.x=Math.sin(t*.8)*.012;legs[1].rotation.x=-Math.sin(t*.8)*.012;legs[0].position.z=0;legs[1].position.z=0;attachBack()}
 function draw(q){const t=ease(q);shieldAt(mix(back.x,-.69,t),mix(back.y,1.64,t),mix(back.z,.62,t),mix(Math.PI,0,t));arms[0].shoulder.rotation.set(mix(-.42,-.86,t),0,mix(-.32,-.46,t));arms[0].fore.rotation.set(-.18,0,-.05)}
 function action(p){
- hero.position.y=0;head.rotation.set(0,0,0);
- // Feet counterbalance the shield action so the figure no longer looks frozen.
+ hero.position.y=0;head.rotation.set(0,0,0);body.rotation.set(0,0,0);
+ // Feet, torso and head counterbalance each shield action as one connected pose.
  const brace=Math.sin(Math.PI*clamp(p));
+ body.rotation.z=.045*brace;head.rotation.z=-.025*brace;hero.rotation.x=-.04-.025*brace;
  legs[0].rotation.z=-.045-.11*brace;legs[1].rotation.z=.045+.045*brace;
  legs[0].position.z=.075*brace;legs[1].position.z=-.035*brace;
  if(p<.30)draw(p/.30);
