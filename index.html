@@ -21,23 +21,33 @@ import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/e
 
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x17191d);
 const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100); camera.position.set(6.8,4.8,9.5);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; document.querySelector('#view').appendChild(renderer.domElement);
-const clay=new THREE.MeshStandardMaterial({color:0xcccccc,roughness:.75,metalness:.05});
-const darkClay=new THREE.MeshStandardMaterial({color:0x777777,roughness:.82,metalness:.02});
-const midClay=new THREE.MeshStandardMaterial({color:0xa5a5a5,roughness:.78,metalness:.03});
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.25)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; document.querySelector('#view').appendChild(renderer.domElement);
+// Small generated fabric texture: no external downloads, phone-friendly.
+function fabricTexture(base, seed=1){
+ const c=document.createElement('canvas');c.width=c.height=128;
+ const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,128,128);
+ let n=seed;for(let i=0;i<1700;i++){n=(n*1664525+1013904223)>>>0;const x=n%128;n=(n*1664525+1013904223)>>>0;const y=n%128;const a=.025+(n%8)/180;ctx.fillStyle=(n&1)?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';ctx.fillRect(x,y,1,1);}
+ ctx.strokeStyle='rgba(255,255,255,.045)';ctx.lineWidth=1;for(let i=0;i<128;i+=4){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,128);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(128,i);ctx.stroke();}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=2;return t;
+}
+const blueFabric=fabricTexture('#174f9b',7);
+const redFabric=fabricTexture('#a92331',13);
+const clay=new THREE.MeshStandardMaterial({color:0xffffff,map:blueFabric,roughness:.88,metalness:0});
+const darkClay=new THREE.MeshStandardMaterial({color:0x102b50,roughness:.82,metalness:.02});
+const midClay=new THREE.MeshStandardMaterial({color:0x3974b8,roughness:.84,metalness:0});
 const white=new THREE.MeshStandardMaterial({color:0xf1f3f5,roughness:.62,metalness:.02});
-const red=new THREE.MeshStandardMaterial({color:0xb92732,roughness:.68,metalness:.03});
+const red=new THREE.MeshStandardMaterial({color:0xffffff,map:redFabric,roughness:.86,metalness:0});
 const gold=new THREE.MeshStandardMaterial({color:0xc99a36,roughness:.55,metalness:.25});
 const skin=new THREE.MeshStandardMaterial({color:0xd6a078,roughness:.82,metalness:0});
 const armPivots=[];
 const group=new THREE.Group(); scene.add(group);
 const smooth=(g)=>{g.computeVertexNormals();return g};
-function mesh(geo,mat=clay,parent=group){const m=new THREE.Mesh(smooth(geo),mat);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function ball(x,y,z,sx,sy,sz,mat=clay,parent=group){const m=mesh(new THREE.SphereGeometry(1,64,48),mat,parent);m.position.set(x,y,z);m.scale.set(sx,sy,sz);return m}
+function mesh(geo,mat=clay,parent=group){const m=new THREE.Mesh(smooth(geo),mat);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m}
+function ball(x,y,z,sx,sy,sz,mat=clay,parent=group){const m=mesh(new THREE.SphereGeometry(1,28,20),mat,parent);m.position.set(x,y,z);m.scale.set(sx,sy,sz);return m}
 function rb(x,y,z,w,h,d,r=.16,mat=clay,parent=group){const m=mesh(new RoundedBoxGeometry(w,h,d,8,r),mat,parent);m.position.set(x,y,z);return m}
-function cyl(x,y,z,rt,rbm,h,mat=clay,rotZ=0,parent=group){const m=mesh(new THREE.CylinderGeometry(rt,rbm,h,64,4,false),mat,parent);m.position.set(x,y,z);m.rotation.z=rotZ;return m}
-function torus(x,y,z,r,t,mat=clay,rx=0,ry=0,rz=0,parent=group){const m=mesh(new THREE.TorusGeometry(r,t,20,96),mat,parent);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);return m}
-function tube(points,r=.035,mat=clay,parent=group){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));return mesh(new THREE.TubeGeometry(curve,48,r,12,false),mat,parent)}
+function cyl(x,y,z,rt,rbm,h,mat=clay,rotZ=0,parent=group){const m=mesh(new THREE.CylinderGeometry(rt,rbm,h,28,2,false),mat,parent);m.position.set(x,y,z);m.rotation.z=rotZ;return m}
+function torus(x,y,z,r,t,mat=clay,rx=0,ry=0,rz=0,parent=group){const m=mesh(new THREE.TorusGeometry(r,t,10,48),mat,parent);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);return m}
+function tube(points,r=.035,mat=clay,parent=group){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));return mesh(new THREE.TubeGeometry(curve,24,r,8,false),mat,parent)}
 function extrudeShape(points,depth,mat=clay,parent=group,bevel=.035){const s=new THREE.Shape();s.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)s.lineTo(points[i][0],points[i][1]);s.closePath();return mesh(new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:24}),mat,parent)}
 // Feet and legs: 20% silhouette, compact and planted.
 for(const side of [-1,1]){
@@ -64,7 +74,7 @@ rb(0,1.08,.68,.22,.20,.09,.035,gold);
 for(const side of [-1,1]){
  const pivot=new THREE.Group();group.add(pivot);pivot.position.set(side*.64,1.83,0);pivot.rotation.z=side*.52;armPivots.push(pivot);
  const upper=cyl(0,-.23,0,.205,.23,.57,clay);upper.rotation.z=0;upper.position.set(0,-.24,0);pivot.add(upper);
- const cuff=mesh(new THREE.TorusGeometry(.205,.065,20,64),white,pivot);cuff.position.set(0,-.52,0);cuff.rotation.x=Math.PI/2;
+ const cuff=mesh(new THREE.TorusGeometry(.205,.065,10,40),white,pivot);cuff.position.set(0,-.52,0);cuff.rotation.x=Math.PI/2;
  const mitten=mesh(new THREE.CapsuleGeometry(.19,.28,8,32),red,pivot);mitten.position.set(0,-.76,.015);mitten.scale.set(1.05,1,.92);
 }
 // Oversized wide rounded head: broad Pop silhouette.
@@ -91,15 +101,15 @@ tube([[-.12,2.52, .91],[0,2.48,.98],[.12,2.52,.91]],.022,darkClay);
 const A=extrudeShape([[-.23,0],[-.09,.46],[.09,.46],[.23,0],[.10,0],[.055,.13],[-.055,.13],[-.10,0]],.09,white);A.position.set(-.23,3.72,.89);
 // Shield mounted on the LEFT forearm pivot, clear of the head.
 const shield=new THREE.Group();armPivots[0].add(shield);
-shield.position.set(-.02,-.70,.24);shield.rotation.set(-.10,.05,-.20);shield.scale.set(.72,.72,.72);
-const disk=mesh(new THREE.SphereGeometry(.78,64,48),red,shield);disk.scale.set(1,1,.19);
-for(const r of [.61,.43]){const ring=mesh(new THREE.TorusGeometry(r,.075,20,96),white,shield);ring.position.z=.145;}
-const innerRed=mesh(new THREE.TorusGeometry(.25,.055,20,96),red,shield);innerRed.position.z=.16;
+shield.position.set(-.43,-.70,.58);shield.rotation.set(-.08,-.10,-.30);shield.scale.set(.60,.60,.60);
+const disk=mesh(new THREE.SphereGeometry(.78,32,24),red,shield);disk.scale.set(1,1,.19);
+for(const r of [.61,.43]){const ring=mesh(new THREE.TorusGeometry(r,.075,10,48),white,shield);ring.position.z=.145;}
+const innerRed=mesh(new THREE.TorusGeometry(.25,.055,10,48),red,shield);innerRed.position.z=.16;
 const shStar=extrudeShape(starPts,.075,white,shield,.018);shStar.position.set(0,0,.17);shStar.scale.set(.68,.68,1);
 // Ground and studio lights.
 const floor=mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x24272d,roughness:.95,metalness:0}),scene);floor.rotation.x=-Math.PI/2;floor.position.y=0;floor.receiveShadow=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x42464f,1.15));
-const key=new THREE.DirectionalLight(0xffffff,3.0);key.position.set(5,8,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=7;key.shadow.camera.bottom=-3;key.shadow.bias=-.0002;scene.add(key);
+const key=new THREE.DirectionalLight(0xffffff,3.0);key.position.set(5,8,6);key.castShadow=false;scene.add(key);
 const fill=new THREE.DirectionalLight(0xffffff,1.15);fill.position.set(-5,4,2);scene.add(fill);
 const rim=new THREE.DirectionalLight(0xffffff,2.2);rim.position.set(-2,6,-6);scene.add(rim);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2.25,0);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=5;controls.maxDistance=16;controls.maxPolarAngle=Math.PI*.49;
