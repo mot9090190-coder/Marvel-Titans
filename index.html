@@ -49,7 +49,7 @@ function tintModel(root){
  o.castShadow=true;o.receiveShadow=true;
  });}
 const loader=new GLTFLoader();
-loader.load('https://v3b.fal.media/files/b/0ab8389f/HeesyYHn2TsKHQhH7PCCU_mint-animated-cartoon-human-skeleton.glb',gltf=>{
+loader.load('./assets/captain-america-rig-base.glb',gltf=>{
  hero=gltf.scene;hero.position.set(0,0,0);stage.add(hero);tintModel(hero);addDetails(hero);
  mixer=new THREE.AnimationMixer(hero);gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});
  const idle=actions['idle-subtle']||Object.values(actions)[0];if(idle){current=idle;current.play()}
