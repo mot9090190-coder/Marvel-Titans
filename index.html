@@ -35,6 +35,32 @@ function box(parent,m,x,y,z,sx,sy,sz,r=.06){const g=new THREE.BoxGeometry(sx,sy,
 function capsule(parent,m,x,y,z,r,len){const o=mesh(new THREE.CapsuleGeometry(r,len,8,16),m,parent,x,y,z);return o}
 function cylinder(parent,m,x,y,z,rt,rb,h,n=32){return mesh(new THREE.CylinderGeometry(rt,rb,h,n),m,parent,x,y,z)}
 function star(parent,r1,r2,depth,m,x=0,y=0,z=0){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?r1:r2,xx=Math.cos(a)*r,yy=Math.sin(a)*r;i?s.lineTo(xx,yy):s.moveTo(xx,yy)}s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.009,bevelThickness:.008});return mesh(g,m,parent,x,y,z)}
+function sculptedHead(parent,mat){
+ const s=new THREE.Shape();
+ s.moveTo(-.285,.405);
+ s.bezierCurveTo(-.40,.405,-.445,.33,-.445,.20);
+ s.lineTo(-.445,-.19);
+ s.bezierCurveTo(-.445,-.355,-.36,-.415,-.20,-.415);
+ s.lineTo(.20,-.415);
+ s.bezierCurveTo(.36,-.415,.445,-.355,.445,-.19);
+ s.lineTo(.445,.20);
+ s.bezierCurveTo(.445,.33,.40,.405,.285,.405);
+ s.closePath();
+ const g=new THREE.ExtrudeGeometry(s,{depth:.53,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.035,bevelThickness:.045});
+ g.computeVertexNormals();
+ const o=mesh(g,mat,parent,0,-.005,-.265);
+ return o;
+}
+function sculptedTorso(parent,mat){
+ const s=new THREE.Shape();
+ s.moveTo(-.23,.31);s.bezierCurveTo(-.31,.30,-.39,.22,-.40,.12);
+ s.lineTo(-.36,-.20);s.bezierCurveTo(-.34,-.29,-.25,-.33,0,-.33);
+ s.bezierCurveTo(.25,-.33,.34,-.29,.36,-.20);s.lineTo(.40,.12);
+ s.bezierCurveTo(.39,.22,.31,.30,.23,.31);s.closePath();
+ const g=new THREE.ExtrudeGeometry(s,{depth:.34,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.035,bevelThickness:.035});
+ g.computeVertexNormals();
+ return mesh(g,mat,parent,0,.10,-.17);
+}
 function limb(parent,material,r1,r2,len){const g=new THREE.Group();parent.add(g);capsule(g,material,0,-len*.5,0,(r1+r2)*.5,len*.72);ball(g,material,0,-len,0,r2,r2,r2);return g}
 function makeCaptain(){
  const root=new THREE.Group();stage.add(root);
@@ -104,18 +130,18 @@ function makeCaptain(){
  }
  // eye sockets and focused eyes
  for(const s of [-1,1]){
-  const socket=ball(head,navy,s*.155,-.005,.304,.145,.105,.045);
-  const eye=ball(head,eyeWhite,s*.155,-.012,.339,.105,.065,.025);
-  ball(head,iris,s*.155,-.012,.36,.044,.05,.012);
-  ball(head,black,s*.155,-.012,.371,.022,.034,.009);
-  const brow=box(head,navy,s*.155,.105,.327,.24,.045,.055,.02);
+  const socket=ball(head,navy,s*.155,-.005,.337,.145,.105,.045);
+  const eye=ball(head,eyeWhite,s*.155,-.012,.369,.105,.065,.025);
+  ball(head,iris,s*.155,-.012,.391,.044,.05,.012);
+  ball(head,black,s*.155,-.012,.402,.022,.034,.009);
+  const brow=box(head,navy,s*.155,.105,.36,.24,.045,.055,.02);
   brow.rotation.z=s===-1?-.18:.18;
  }
  // small nose and firm mouth
- ball(head,skinShade,0,-.09,.35,.05,.055,.035);
- ball(head,skin,0,-.105,.372,.045,.035,.025);
- const mouth=mesh(new THREE.TorusGeometry(.105,.012,8,32,Math.PI),redDark,head,0,-.245,.323);mouth.rotation.z=Math.PI;
- ball(head,skinShade,0,-.29,.22,.14,.025,.08);
+ ball(head,skinShade,0,-.09,.382,.05,.055,.035);
+ ball(head,skin,0,-.105,.399,.045,.035,.025);
+ const mouth=mesh(new THREE.TorusGeometry(.105,.012,8,32,Math.PI),redDark,head,0,-.245,.365);mouth.rotation.z=Math.PI;
+ ball(head,skinShade,0,-.29,.285,.14,.025,.08);
  // blue helmet cap with prominent white forehead panel
  ball(head,navy,0,.245,-.025,.438,.235,.35);
  ball(head,blue,0,.29,.015,.425,.18,.345);
