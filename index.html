@@ -77,6 +77,31 @@ for(const s of [-1,1]){
  const edge=new THREE.LineLoop(edgeGeo,new THREE.LineBasicMaterial({color:0x0b2d5a}));
  head.add(edge);
 }
+// Classic white wing emblems on both temples, molded as raised feather silhouettes.
+function templeWing(side){
+ const shape=new THREE.Shape();
+ shape.moveTo(0,0);
+ shape.quadraticCurveTo(.12,.10,.24,.09);
+ shape.lineTo(.49,.22);
+ shape.quadraticCurveTo(.42,.12,.34,.02);
+ shape.lineTo(.53,.04);
+ shape.quadraticCurveTo(.43,-.04,.31,-.09);
+ shape.lineTo(.43,-.20);
+ shape.quadraticCurveTo(.29,-.15,.18,-.12);
+ shape.quadraticCurveTo(.08,-.10,0,0);
+ shape.closePath();
+ const mesh=add(new THREE.ExtrudeGeometry(shape,{depth:.025,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),white,head);
+ mesh.position.set(side*.69,.60,.50);
+ mesh.rotation.y=side*-.30;
+ mesh.scale.x=side;
+ // Three fine feather grooves make the wing read clearly at toy scale.
+ for(let k=0;k<3;k++){
+  const feather=add(new THREE.BoxGeometry(.19,.012,.012),steel,head);
+  feather.position.set(side*(.22+k*.025),.60-(k-.8)*.065,.535);
+  feather.rotation.z=side*(-.34+k*.20);
+ }
+}
+templeWing(-1);templeWing(1);
 // Black vinyl eyes remain centered in the two open eye sockets; mouth opening exposes the face.
 // A small sculpted mouth sits inside the exposed opening instead of leaving a blank skin patch.
 sphere(head,[0,-.345,.625],[.105,.034,.018],mat(0x713f3c),32);
@@ -84,9 +109,30 @@ sphere(head,[0,-.382,.618],[.075,.012,.012],mat(0xd18e7e),32);
 // Cleaner compact chest silhouette: one torso volume, no stacked shoulder
 // bulge and no round red belly medallion.
 const body=new THREE.Group();hero.add(body);body.position.y=1.42;
-sphere(body,[0,.47,0],[.66,.68,.45],blue,56);
-// Removed the overlapping lower torso shell: it created a visible belly seam.
-// Smaller, shallow chest star sits directly on the chest surface.
+// One continuous sculpted torso mesh: tapered waist, broad chest, smooth front.
+{
+ const profile=[
+  [-.20,.39,.29],[-.12,.46,.33],[.04,.52,.37],[.25,.59,.41],
+  [.49,.65,.445],[.73,.64,.435],[.94,.57,.395],[1.09,.45,.33],[1.16,.34,.27]
+ ];
+ const radial=64,verts=[],indices=[];
+ for(let j=0;j<profile.length;j++){
+  const [y,rx,rz]=profile[j];
+  for(let i=0;i<=radial;i++){
+   const a=i/radial*Math.PI*2;
+   verts.push(Math.cos(a)*rx,y,Math.sin(a)*rz);
+  }
+ }
+ for(let j=0;j<profile.length-1;j++)for(let i=0;i<radial;i++){
+  const a=j*(radial+1)+i,b=a+1,c=(j+1)*(radial+1)+i,d=c+1;
+  indices.push(a,b,c,b,d,c);
+ }
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ g.setIndex(indices);g.computeVertexNormals();
+ add(g,blue,body);
+}
+// Shallow chest insignia and suit accents sit on the single torso shell.
 star(body,[0,.53,.443],.39,.018);
 for(let i=0;i<3;i++)box(body,[.12,.20-i*.12,.426],[.48,.045,.025],i===1?red:white);
 // No raised belt slab across the abdomen; keep the suit front clean and continuous.
