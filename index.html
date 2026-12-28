@@ -17,87 +17,152 @@
 <div class="status" id="status">Загружаем модель и 16 встроенных анимаций…</div></aside>
 <div class="hint">Потяни для вращения · колесо / щипок для масштаба</div><canvas id="view"></canvas>
 <script type="module">
-const loadStage=document.querySelector('#loadstage'),loadBar=document.querySelector('#loadbar'),loadPercent=document.querySelector('#loadpercent'),loadBytes=document.querySelector('#loadbytes'),loadNote=document.querySelector('#loadnote'),reloadButton=document.querySelector('#reload');
-let loadFinished=false,receivedBytes=0;
-const assetUrl='./assets/captain-america-rig-base.glb';
-function fetchModel(){
- loadStage.textContent='Загрузка файла модели…';
- return fetch(assetUrl,{cache:'force-cache'}).then(async response=>{
-  if(!response.ok)throw new Error('Файл модели: HTTP '+response.status);
-  const total=Number(response.headers.get('content-length'))||0;
-  if(!response.body){const buf=await response.arrayBuffer();receivedBytes=buf.byteLength;updateProgress(receivedBytes,total||receivedBytes);return buf}
-  const reader=response.body.getReader(),chunks=[];
-  while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);receivedBytes+=value.byteLength;updateProgress(receivedBytes,total)}
-  const out=new Uint8Array(receivedBytes);let offset=0;for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.byteLength}return out.buffer;
- });
-}
-function updateProgress(loaded,total){
- const pct=total?Math.min(99,Math.round(loaded/total*100)):0;
- loadBar.style.width=pct+'%';loadPercent.textContent=total?pct+'%':'ПОЛУЧЕНИЕ';loadBytes.textContent=(loaded/1048576).toFixed(2)+' МБ'+(total?' / '+(total/1048576).toFixed(2)+' МБ':'');
-}
-loadStage.textContent='Запуск 3D-движка и загрузка модели параллельно…';
-const bootWatchdog=setTimeout(()=>{if(loadFinished)return;loadStage.textContent='Сеть не отвечает';loadPercent.textContent='ОЖИДАНИЕ';loadNote.textContent='Не удалось получить файл модели или 3D-движок за 30 секунд.';reloadButton.hidden=false},30000);
-const modelPromise=fetchModel();
-const enginePromise=Promise.all([
- import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'),
- import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js')
-]);
-const [THREE,loaderModule,modelBuffer]=await Promise.all([enginePromise.then(([three,mod])=>({THREE:three,GLTFLoader:mod.GLTFLoader})),modelPromise]).then(([engine,buffer])=>[engine.THREE,engine.GLTFLoader,buffer]).catch(error=>{
- loadFinished=true;loadStage.textContent='Не удалось начать загрузку';loadPercent.textContent='ОШИБКА';loadNote.textContent=error.message||'Проверь интернет-соединение';reloadButton.hidden=false;document.querySelector('#status').textContent='Ошибка загрузки';throw error;
-});
-clearTimeout(bootWatchdog);
-const GLTFLoader=loaderModule;
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const canvas=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color('#080f1d');
-const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,60);camera.position.set(0,1.03,3.55);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-scene.add(new THREE.HemisphereLight(0xcfe4ff,0x172237,2.0));const key=new THREE.DirectionalLight(0xffe6c8,3.1);key.position.set(3,5,4);key.castShadow=true;scene.add(key);const rim=new THREE.DirectionalLight(0x3e83df,2.7);rim.position.set(-4,2,-3);scene.add(rim);const fill=new THREE.PointLight(0x5d8ec4,16,8);fill.position.set(0,1.6,2.8);scene.add(fill);
-const stage=new THREE.Group();scene.add(stage);let hero,mixer,actions={},current,auto=true,drag=false,px=0,py=0,zoom=3.55,wire=false;
-const mat=(color,metal=.2,rough=.3)=>new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough});
-const silver=mat('#e7edf7',.55,.25),gold=mat('#d7b15d',.65,.24),red=mat('#b52237',.25,.34),blue=mat('#154b91',.35,.29),dark=mat('#0a1d37',.4,.3);
-function makeStar(r1,r2,z,material){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?r1:r2,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:z,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.008,bevelThickness:.008});const o=new THREE.Mesh(g,material);o.castShadow=true;return o}
-function addDetails(root){
- const bones={};root.traverse(o=>{if(o.isBone)bones[o.name]=o});
- // Chest insignia, mounted to the actual animated chest bone.
- const chest=bones.Chest;if(chest){const badge=new THREE.Group();badge.position.set(0,.105,.155);badge.rotation.x=0;const rim=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.018,64),gold);rim.rotation.x=Math.PI/2;badge.add(rim);const star=makeStar(.088,.039,.025,silver);star.position.set(0,-.002,.014);badge.add(star);chest.add(badge);
- const strap=new THREE.Mesh(new THREE.TorusGeometry(.19,.012,10,64,Math.PI*.92),silver);strap.position.set(0,.11,.12);strap.rotation.z=Math.PI*.04;chest.add(strap);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,60);camera.position.set(0,1.15,4.1);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+scene.add(new THREE.HemisphereLight(0xd9eaff,0x1a2638,2.1));
+const key=new THREE.DirectionalLight(0xffe7ce,3.2);key.position.set(3,5,4);key.castShadow=true;scene.add(key);
+const rim=new THREE.DirectionalLight(0x4388e2,2.5);rim.position.set(-4,2,-3);scene.add(rim);
+const fill=new THREE.PointLight(0x78a9ed,12,8);fill.position.set(0,1.8,3);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(2.2,64),new THREE.MeshStandardMaterial({color:0x101d30,roughness:.8,metalness:.1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.035;floor.receiveShadow=true;scene.add(floor);
+const stage=new THREE.Group();scene.add(stage);
+const M=(c,metal=.15,rough=.38)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough});
+const navy=M('#123d78',.32,.3),blue=M('#1c58a0',.25,.34),blueLight=M('#2d70bd',.22,.32),red=M('#b82439',.2,.35),redDark=M('#751b2c',.25,.38),white=M('#f1f1e9',.18,.3),silver=M('#cbd5e3',.65,.24),gold=M('#d7ad58',.62,.23),skin=M('#e6aa83',.05,.48),skinShade=M('#bd795d',.05,.5),black=M('#171c27',.12,.34),eyeWhite=M('#fffdf5',.05,.25),iris=M('#4a789b',.15,.25);
+function mesh(g,m,parent,x=0,y=0,z=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function ball(parent,m,x,y,z,sx,sy,sz){const o=mesh(new THREE.SphereGeometry(1,32,24),m,parent,x,y,z);o.scale.set(sx,sy,sz);return o}
+function box(parent,m,x,y,z,sx,sy,sz,r=.06){const g=new THREE.BoxGeometry(sx,sy,sz,2,2,2);const o=mesh(g,m,parent,x,y,z);return o}
+function capsule(parent,m,x,y,z,r,len){const o=mesh(new THREE.CapsuleGeometry(r,len,8,16),m,parent,x,y,z);return o}
+function cylinder(parent,m,x,y,z,rt,rb,h,n=32){return mesh(new THREE.CylinderGeometry(rt,rb,h,n),m,parent,x,y,z)}
+function star(parent,r1,r2,depth,m,x=0,y=0,z=0){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?r1:r2,xx=Math.cos(a)*r,yy=Math.sin(a)*r;i?s.lineTo(xx,yy):s.moveTo(xx,yy)}s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.009,bevelThickness:.008});return mesh(g,m,parent,x,y,z)}
+function limb(parent,material,r1,r2,len){const g=new THREE.Group();parent.add(g);capsule(g,material,0,-len*.5,0,(r1+r2)*.5,len*.72);ball(g,material,0,-len,0,r2,r2,r2);return g}
+function makeCaptain(){
+ const root=new THREE.Group();stage.add(root);root.scale.setScalar(1);
+ // boots and legs
+ const legs=[];
+ for(const side of [-1,1]){
+  const hip=new THREE.Group();hip.position.set(side*.205,.91,0);root.add(hip);legs.push(hip);
+  ball(hip,navy,0,-.12,0,.145,.24,.14);
+  const thigh=ball(hip,blue,0,-.16,.012,.15,.205,.145);
+  const knee=ball(hip,red,0,-.34,.025,.135,.105,.14);
+  const shin=ball(hip,navy,0,-.52,.005,.125,.22,.13);
+  // shin armor and boot
+  box(hip,blueLight,0,-.51,.112,.16,.22,.035,.035);
+  box(hip,silver,0,-.43,.135,.115,.025,.025,.008);
+  const boot= new THREE.Group();boot.position.set(0,-.72,.035);hip.add(boot);
+  ball(boot,red,0,-.02,.02,.14,.115,.19);ball(boot,redDark,0,-.09,.07,.145,.055,.21);
+  box(boot,silver,0,.025,.165,.12,.035,.025,.012);
+  // knee pad
+  ball(hip,gold,0,-.34,.145,.072,.065,.018);
+  hip.userData.side=side;
  }
- // Helmet A and side wings follow the head during every clip.
- const head=bones.Head;if(head){const a=makeStar(.045,.019,.012,silver);a.scale.set(1.0,1.65,1);a.position.set(0,.105,.105);head.add(a);
- for(const s of [-1,1]){const wing=new THREE.Mesh(new THREE.ConeGeometry(.025,.13,5),silver);wing.rotation.z=s*-Math.PI/2;wing.position.set(s*.105,.075,.02);head.add(wing)}}
- // Red-white-blue forearm bracers follow the animated arm bones.
- const arm=bones.LeftLowerArm||bones.RightLowerArm;if(arm){const cuff=new THREE.Group();cuff.position.set(0,-.09,.025);const band=new THREE.Mesh(new THREE.CylinderGeometry(.073,.073,.12,48),red);band.rotation.x=Math.PI/2;band.scale.set(1,1,.72);cuff.add(band);const trim=new THREE.Mesh(new THREE.TorusGeometry(.073,.008,8,48),silver);trim.position.z=.045;cuff.add(trim);const star=makeStar(.027,.012,.008,silver);star.position.set(0,-.005,.055);cuff.add(star);arm.add(cuff)}
- // Belt buckle and small metallic suit fasteners.
- const hips=bones.Hips;if(hips){const buckle=new THREE.Mesh(new THREE.BoxGeometry(.105,.075,.025),gold);buckle.position.set(0,.035,.17);hips.add(buckle)}
+ // pelvis and belt
+ ball(root,navy,0,1.02,0,.29,.22,.19);
+ box(root,red,0,1.035,.158,.39,.09,.055,.035);
+ box(root,white,0,1.035,.19,.105,.095,.035,.02);
+ box(root,gold,0,1.035,.215,.055,.055,.018,.01);
+ // torso sculpt
+ const torso=new THREE.Group();torso.position.y=1.31;root.add(torso);
+ ball(torso,navy,0,.12,0,.39,.43,.235);
+ ball(torso,blue,0,.18,.025,.405,.37,.245);
+ // chest pectoral forms
+ for(const s of [-1,1]){
+  ball(torso,blueLight,s*.19,.27,.205,.205,.155,.075);
+  // shoulder armor
+  ball(torso,navy,s*.405,.34,0,.17,.18,.18);
+  ball(torso,blueLight,s*.42,.36,.035,.145,.14,.16);
+  // chest piping
+  const seam=mesh(new THREE.TorusGeometry(.17,.012,8,48,Math.PI),silver,torso,s*.19,.27,.269);seam.rotation.z=Math.PI;
+ }
+ // central star crest and red-white chest bands
+ ball(torso,gold,0,.255,.277,.15,.15,.035);
+ star(torso,.125,.055,.035,white,-.125,.135,.29);
+ // chest red horizontal bars, left/right
+ for(let i=0;i<3;i++){box(torso,i%2?white:red,0,-.015-i*.075,.238,.52,.035,.025,.012)}
+ // abdomen plates
+ for(let i=0;i<3;i++){const p=box(torso,i===1?blueLight:navy,0,-.22-i*.085,.19,.34-i*.035,.055,.055,.025);p.rotation.x=-.12}
+ // neck
+ cylinder(torso,skin,0,.51,0,.105,.12,.16);
+ // arms articulated
+ const arms=[];
+ for(const s of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(s*.43,.34,0);torso.add(shoulder);arms.push(shoulder);
+  ball(shoulder,blueLight,0,-.055,0,.16,.18,.16);
+  const upper=limb(shoulder,blue,s*.0,.0,.32);upper.position.y=-.08;
+  ball(shoulder,navy,0,-.25,.015,.115,.115,.12);
+  const fore=new THREE.Group();fore.position.set(0,-.31,.005);shoulder.add(fore);shoulder.userData.fore=fore;
+  capsule(fore,navy,0,-.14,0,.105,.20);
+  ball(fore,blueLight,0,-.13,.04,.11,.16,.105);
+  // bracer bands
+  cylinder(fore,red,0,-.24,.0,.112,.105,.09);
+  cylinder(fore,silver,0,-.285,.0,.11,.11,.025);
+  const hand=new THREE.Group();hand.position.set(0,-.31,.015);fore.add(hand);shoulder.userData.hand=hand;
+  ball(hand,red,0,-.04,.015,.105,.12,.085);
+  for(let f=0;f<4;f++)capsule(hand,red,(-.06+f*.04),-.13,.035,.021,.065);
+  ball(hand,redDark,0,-.115,-.035,.045,.065,.035);
+ }
+ // head with shaped jaw, face and ears
+ const head=new THREE.Group();head.position.set(0,1.88,.005);root.add(head);
+ ball(head,skin,0,0,.015,.265,.305,.235);
+ ball(head,skin,0,-.13,.035,.22,.18,.205);
+ for(const s of [-1,1]){
+  ball(head,skinShade,s*.252,-.015,0,.045,.075,.045);
+  ball(head,skin,s*.258,-.015,.018,.032,.055,.035);
+  ball(head,white,s*.095,.035,.211,.064,.043,.022);
+  ball(head,iris,s*.095,.034,.231,.025,.029,.012);
+  ball(head,black,s*.095,.034,.241,.012,.019,.008);
+  const brow=ball(head,navy,s*.095,.095,.211,.073,.018,.025);brow.rotation.z=s*-.12;
+ }
+ // nose and mouth details
+ ball(head,skinShade,0,-.035,.244,.035,.055,.035);
+ ball(head,skin,0,-.052,.263,.03,.025,.025);
+ const mouth=mesh(new THREE.TorusGeometry(.055,.008,8,24,Math.PI),redDark,head,0,-.145,.222);mouth.rotation.z=Math.PI;
+ ball(head,skinShade,0,-.205,.13,.09,.025,.07);
+ // helmet cap and side panels
+ ball(head,navy,0,.19,-.015,.276,.19,.25);
+ ball(head,blue,0,.235,.025,.266,.13,.245);
+ // helmet brow rim
+ const rim=mesh(new THREE.TorusGeometry(.245,.022,10,48,Math.PI),silver,head,0,.105,.02);rim.rotation.z=Math.PI;
+ // forehead white A symbol
+ const a=mesh(new THREE.ShapeGeometry(new THREE.Shape()),white,head,0,0,0);head.remove(a);
+ const A=new THREE.Group();head.add(A);
+ // stylized raised A using bars
+ box(A,white,-.027,.205,.259,.025,.115,.025,.008).rotation.z=-.23;
+ box(A,white,.027,.205,.259,.025,.115,.025,.008).rotation.z=.23;
+ box(A,white,0,.19,.278,.065,.018,.02,.006);
+ for(const s of [-1,1]){
+  const wing=ball(head,silver,s*.27,.12,.015,.075,.035,.06);wing.rotation.z=s*.22;
+  box(head,white,s*.28,.08,.055,.11,.025,.035,.01).rotation.z=s*.18;
+ }
+ // small suit collar and shoulder stars
+ for(const s of [-1,1])star(torso,.045,.02,.012,silver,s*.34,.43,.15);
+ return {root,head,torso,arms,legs};
 }
-function tintModel(root){
- root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,p=g.attributes.position;if(p&&!g.attributes.color){const c=[];for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);let col;
- if(y>1.13)col=new THREE.Color('#164783');else if(y>1.055)col=new THREE.Color('#efb58f');else if(y>1.0)col=new THREE.Color('#d99b76');else if(y<.12)col=new THREE.Color('#1a2231');else if(y<.235)col=new THREE.Color('#a51f35');else if(y<.285)col=new THREE.Color('#d5b05d');else if(y<.48)col=new THREE.Color('#17477f');else if(y<.56)col=new THREE.Color('#a82136');else if(y<.98)col=new THREE.Color('#174d91');else col=new THREE.Color('#174783');
- if(Math.abs(x)>.19&&y<.68&&y>.4)col.set('#ad2438');
- if(Math.abs(x)>.19&&y>.88&&y<.98)col.set('#b12b3d');
- if(Math.abs(x)<.19&&y>.575&&y<.60)col.set('#c42a40');
- if(Math.abs(x)<.19&&y>.60&&y<.625)col.set('#e9e8df');
- if(z>.16&&y>.70&&y<.89){const dx=x,dy=y-.80,a=Math.atan2(dy,dx),r=Math.hypot(dx,dy),edge=(Math.floor(((a+Math.PI)/(2*Math.PI))*10)%2===0)?.085:.038;if(r<edge)col.set('#f3f0e6')}
- c.push(col.r,col.g,col.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3))}
- const old=o.material;if(Array.isArray(old))o.material=old.map(m=>{const n=m.clone();n.vertexColors=true;n.color.set('#ffffff');return n});else{const n=old.clone();n.vertexColors=true;n.color.set('#ffffff');o.material=n}
- o.castShadow=true;o.receiveShadow=true;
- });}
-const loader=new GLTFLoader();
-const loadWatchdog=setTimeout(()=>{if(loadFinished)return;loadStage.textContent='Обработка модели затянулась';loadPercent.textContent='ТАЙМ-АУТ';loadNote.textContent='Можно повторить попытку.';reloadButton.hidden=false},60000);
-loadStage.textContent='Обработка 3D-модели…';
-loader.parse(modelBuffer,'./assets/',gltf=>{
- hero=gltf.scene;hero.position.set(0,0,0);stage.add(hero);tintModel(hero);addDetails(hero);
- mixer=new THREE.AnimationMixer(hero);gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});
- const idle=actions['idle-subtle']||Object.values(actions)[0];if(idle){current=idle;current.play()}
- loadFinished=true;clearTimeout(loadWatchdog);loadBar.style.width='100%';loadPercent.textContent='100%';loadStage.textContent='Модель готова';loadNote.textContent='Персонаж и анимации загружены.';loadBytes.textContent=(receivedBytes/1048576).toFixed(2)+' МБ';
- document.querySelector('#status').textContent='Модель загружена · '+gltf.animations.length+' анимаций · скелет активен';setTimeout(()=>document.querySelector('#loader').classList.add('hide'),350);
-},error=>{loadFinished=true;clearTimeout(loadWatchdog);loadStage.textContent='Ошибка обработки модели';loadPercent.textContent='ОШИБКА';loadNote.textContent=String(error);reloadButton.hidden=false;console.error(error)});
-document.querySelector('#anim').onchange=e=>{if(!mixer)return;const next=actions[e.target.value];if(!next)return;if(current)current.fadeOut(.22);next.reset().fadeIn(.22).play();current=next};
+const rig=makeCaptain();
+let auto=true,drag=false,px=0,py=0,zoom=4.1,wire=false,mode='idle-subtle',elapsed=0;
+document.querySelector('#status').textContent='Процедурная 3D-модель готова · объёмный костюм · лицо · 3D-детали';
+document.querySelector('#loader').classList.add('hide');
+document.querySelector('#anim').onchange=e=>{mode=e.target.value;elapsed=0};
 document.querySelector('#auto').onclick=()=>{auto=!auto;document.querySelector('#auto').textContent='Вращение '+(auto?'ВКЛ':'ВЫКЛ')};
-document.querySelector('#reset').onclick=()=>{stage.rotation.set(0,0,0);zoom=3.55;camera.position.set(0,1.03,zoom)};
+document.querySelector('#reset').onclick=()=>{stage.rotation.set(0,0,0);zoom=4.1;camera.position.set(0,1.15,zoom)};
 document.querySelector('#front').onclick=()=>stage.rotation.set(0,0,0);
-document.querySelector('#wire').onclick=()=>{wire=!wire;if(hero)hero.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.wireframe=wire)}})};
-canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointermove',e=>{if(!drag)return;stage.rotation.y+=(e.clientX-px)*.008;stage.rotation.x=THREE.MathUtils.clamp(stage.rotation.x+(e.clientY-py)*.004,-.3,.3);px=e.clientX;py=e.clientY});
-canvas.addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.004,2.2,6);camera.position.z=zoom},{passive:true});
-let last=0;function tick(t){requestAnimationFrame(tick);const dt=Math.min((t-last)/1000,.05);last=t;if(auto&&!drag)stage.rotation.y+=dt*.22;if(mixer)mixer.update(dt);renderer.render(scene,camera)}requestAnimationFrame(tick);
+document.querySelector('#wire').onclick=()=>{wire=!wire;rig.root.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.wireframe=wire)}})};
+canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerup',()=>drag=false);
+canvas.addEventListener('pointermove',e=>{if(!drag)return;stage.rotation.y+=(e.clientX-px)*.008;stage.rotation.x=THREE.MathUtils.clamp(stage.rotation.x+(e.clientY-py)*.004,-.3,.3);px=e.clientX;py=e.clientY});
+canvas.addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.004,2.3,6);camera.position.z=zoom},{passive:true});
+function animate(dt){
+ elapsed+=dt;const t=elapsed,walk=['walk','jog','sprint','zombie-walk','moonwalk'].includes(mode),fast=mode==='sprint'?1.7:mode==='jog'?1.25:1;
+ rig.root.position.y=walk?Math.abs(Math.sin(t*7*fast))*.035:Math.sin(t*2)*.009;
+ rig.torso.rotation.z=walk?Math.sin(t*7*fast)*.035:Math.sin(t*1.7)*.012;
+ rig.head.rotation.y=Math.sin(t*1.1)*.035;
+ rig.legs.forEach((leg,i)=>{const s=i===0?-1:1;leg.rotation.x=walk?Math.sin(t*7*fast+s*Math.PI)*.48:mode==='jump-2'?-.35:0});
+ rig.arms.forEach((arm,i)=>{const s=i===0?-1:1;arm.rotation.x=walk?-Math.sin(t*7*fast+s*Math.PI)*.42:mode==='greeting'&&i===1?-.75:mode==='punch-cross'&&i===1?-1.25:mode==='kick-roundhouse'&&i===0?-.65:Math.sin(t*1.5+i)*.025;arm.rotation.z=mode==='greeting'&&i===1?-.5:s*.04;if(arm.userData.fore){arm.userData.fore.rotation.x=mode==='greeting'&&i===1?Math.sin(t*8)*.35:mode==='punch-cross'&&i===1?-.7:0}});
+ if(mode==='jump-2')rig.root.position.y=.15+Math.abs(Math.sin(t*3))*.2;
+ if(mode==='backflip'){rig.root.rotation.x=Math.sin(t*3)*.8;rig.root.position.y=.15+Math.abs(Math.sin(t*3))*.22}else rig.root.rotation.x=0;
+ if(mode==='roll'){rig.root.rotation.z=Math.sin(t*3)*.5}
+ if(mode==='death-d'){rig.root.rotation.z=-.9;rig.root.position.y=-.15}else if(mode!=='roll')rig.root.rotation.z=0;
+}
+let last=0;function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.05);last=now;if(auto&&!drag)stage.rotation.y+=dt*.22;animate(dt);renderer.render(scene,camera)}requestAnimationFrame(tick);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script></body></html>
+</script>
