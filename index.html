@@ -36,70 +36,27 @@ for(const s of [-1,1]){
  // tiny vinyl eye catchlight
  sphere(head,[s*.39-.035,.39,.842],[.025,.035,.012],white,24);
 }
-// One continuous curved mask wraps from cheek to cheek and around the sides
-// of the head. It is a spherical shell patch, not a flat plane stuck to the front.
-{
- const positions=[],indices=[];
- const nx=168,ny=128;
- const theta0=-1.68,theta1=1.68,phi0=-1.48,phi1=1.48;
- const point=(u,v)=>{
-   const th=theta0+(theta1-theta0)*u, ph=phi0+(phi1-phi0)*v;
-   const x=1.025*Math.sin(th)*Math.cos(ph);
-   const y=.38+.965*Math.sin(ph);
-   const z=.852*Math.cos(th)*Math.cos(ph)+.018;
-   return [x,y,z];
- };
- const opening=(x,y)=>{
-   const eyeL=((x+.39)/.205)**2+((y-.31)/.155)**2<1;
-   const eyeR=((x-.39)/.205)**2+((y-.31)/.155)**2<1;
-   const mouth=(x/.235)**2+((y+.34)/.105)**2<1;
-   return eyeL||eyeR||mouth;
- };
- for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)positions.push(...point(i/nx,j/ny));
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-   const [x,y]=point((i+.5)/nx,(j+.5)/ny);
-   if(opening(x,y))continue;
-   const a=j*(nx+1)+i,b=a+1,d=(j+1)*(nx+1)+i,e=d+1;
-   indices.push(a,d,b,b,d,e);
- }
- const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- geo.setIndex(indices);geo.computeVertexNormals();
- const faceMask=add(geo,blue,head);
- faceMask.material.side=THREE.DoubleSide;
- // Fine raised edge gives the mask a deliberate molded-vinyl silhouette.
- const edgePts=[];
- for(let i=0;i<=80;i++)edgePts.push(new THREE.Vector3(...point(i/80,0)));
- for(let j=1;j<=80;j++)edgePts.push(new THREE.Vector3(...point(1,j/80)));
- for(let i=79;i>=0;i--)edgePts.push(new THREE.Vector3(...point(i/80,1)));
- for(let j=79;j>0;j--)edgePts.push(new THREE.Vector3(...point(0,j/80)));
- const edgeGeo=new THREE.BufferGeometry().setFromPoints(edgePts);
- const edge=new THREE.LineLoop(edgeGeo,new THREE.LineBasicMaterial({color:0x0b2d5a}));
- head.add(edge);
-}
-// Classic white wing emblems on both temples, molded as raised feather silhouettes.
+// Smooth molded full-face mask made from a real 2D shape with clean openings.
+// This avoids the jagged, grid-like edges from cutting holes out of a low-res mesh.
+const maskShape=new THREE.Shape();
+maskShape.absellipse(0,.30,.79,.91,0,Math.PI*2,false,0);
+const leftEye=new THREE.Path();leftEye.absellipse(-.39,.31,.205,.155,0,Math.PI*2,true,0);
+const rightEye=new THREE.Path();rightEye.absellipse(.39,.31,.205,.155,0,Math.PI*2,true,0);
+const mouthHole=new THREE.Path();mouthHole.absellipse(0,-.34,.235,.105,0,Math.PI*2,true,0);
+maskShape.holes.push(leftEye,rightEye,mouthHole);
+const mask=add(new THREE.ExtrudeGeometry(maskShape,{depth:.035,bevelEnabled:true,bevelSize:.018,bevelThickness:.012,bevelSegments:4}),blue,head);
+mask.position.set(0,0,.805);
+// White wing marks are mirrored and attached to BOTH temples of the mask.
 function templeWing(side){
- const shape=new THREE.Shape();
- shape.moveTo(0,0);
- shape.quadraticCurveTo(.12,.10,.24,.09);
- shape.lineTo(.49,.22);
- shape.quadraticCurveTo(.42,.12,.34,.02);
- shape.lineTo(.53,.04);
- shape.quadraticCurveTo(.43,-.04,.31,-.09);
- shape.lineTo(.43,-.20);
- shape.quadraticCurveTo(.29,-.15,.18,-.12);
- shape.quadraticCurveTo(.08,-.10,0,0);
- shape.closePath();
- const mesh=add(new THREE.ExtrudeGeometry(shape,{depth:.025,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),white,head);
- mesh.position.set(side*.69,.60,.50);
- mesh.rotation.y=side*-.30;
- mesh.scale.x=side;
- // Three fine feather grooves make the wing read clearly at toy scale.
- for(let k=0;k<3;k++){
-  const feather=add(new THREE.BoxGeometry(.19,.012,.012),steel,head);
-  feather.position.set(side*(.22+k*.025),.60-(k-.8)*.065,.535);
-  feather.rotation.z=side*(-.34+k*.20);
- }
+ const w=new THREE.Shape();
+ w.moveTo(0,0);w.quadraticCurveTo(.09,.10,.20,.10);
+ w.lineTo(.38,.19);w.quadraticCurveTo(.32,.09,.24,.025);
+ w.lineTo(.40,.045);w.quadraticCurveTo(.29,-.035,.18,-.075);
+ w.lineTo(.29,-.16);w.quadraticCurveTo(.14,-.12,.07,-.07);
+ w.quadraticCurveTo(.02,-.035,0,0);w.closePath();
+ const wing=add(new THREE.ExtrudeGeometry(w,{depth:.018,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2}),white,head);
+ wing.position.set(side*.55,.67,.854);
+ wing.scale.x=side;
 }
 templeWing(-1);templeWing(1);
 // Black vinyl eyes remain centered in the two open eye sockets; mouth opening exposes the face.
@@ -138,26 +95,23 @@ for(let i=0;i<3;i++)box(body,[.12,.20-i*.12,.426],[.48,.045,.025],i===1?red:whit
 // No raised belt slab across the abdomen; keep the suit front clean and continuous.
 // A compact hip section bridges the torso hem into both thighs, preventing a floating-leg silhouette.
 sphere(hero,[0,1.235,0],[.55,.19,.345],navy,48);
-// Two connected toy legs with readable thigh / knee / shin / boot silhouettes.
+// Two clean, tapered leg forms: no stacked knee balls or thick cylinder shins.
 const legs=[];
 for(const side of [-1,1]){
  const leg=new THREE.Group();hero.add(leg);leg.position.set(side*.30,1.12,0);legs.push(leg);
- // Upper thigh tucks under the torso hem; the outer contour stays visible.
- sphere(leg,[0,-.17,-.005],[.255,.355,.255],blue,48);
- // Knee is a separate rounded joint, not a boot-like lump.
- sphere(leg,[0,-.445,.025],[.205,.205,.215],blueHi,40);
- // Long enough shin to read as a real lower leg.
- link(leg,[0,-.49,.025],[0,-.825,.055],.158,blue,.145);
- // Red cuff marks the transition from shin to boot.
- tor(leg,[0,-.79,.06],.16,.032,red,Math.PI/2);
- // Boot shaft and forward toe are separate volumes, both attached to the shin.
- sphere(leg,[0,-.90,.045],[.205,.19,.235],navy,44);
- sphere(leg,[0,-.955,.205],[.255,.155,.315],navy,48);
- // Rounded toe cap highlight and a thin sole; no oversized rectangular foot.
- sphere(leg,[0,-.91,.435],[.155,.075,.075],blueHi,32);
- const sole=add(new THREE.CylinderGeometry(.245,.255,.075,48),black,leg);
- sole.position.set(0,-1.045,.18);
- // Sole sits just above the display surface and remains visible from the front.
+ // One continuous tapered leg surface, fuller at the thigh and narrower at the ankle.
+ const profile=[
+  new THREE.Vector2(0,-.86),new THREE.Vector2(.13,-.86),
+  new THREE.Vector2(.145,-.77),new THREE.Vector2(.14,-.62),
+  new THREE.Vector2(.155,-.43),new THREE.Vector2(.19,-.24),
+  new THREE.Vector2(.215,-.10),new THREE.Vector2(.205,.04),
+  new THREE.Vector2(.15,.17),new THREE.Vector2(0,.19)
+ ];
+ const legMesh=add(new THREE.LatheGeometry(profile,48),blue,leg);
+ legMesh.position.set(0,0,0);
+ // Compact boot is a second smooth form, not a block or oversized cylinder.
+ sphere(leg,[0,-.79,.13],[.19,.16,.285],navy,48);
+ sphere(leg,[0,-.82,.34],[.16,.095,.105],blueHi,32);
 }
 // Stubby segmented arms with large rounded gloves.
 const arms=[];
