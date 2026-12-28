@@ -9,7 +9,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.m
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/controls/OrbitControls.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x171e29);
 const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,100);camera.position.set(5.2,3.7,8.8);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#view').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.90;document.querySelector('#view').appendChild(renderer.domElement);
 const mat=(c,r=.48,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const blue=mat(0x174b91),blueHi=mat(0x2869b2),navy=mat(0x102b50),red=mat(0xb52e38),redHi=mat(0xd4484d),white=mat(0xf0eee8),skin=mat(0xe6b998),black=mat(0x10151d,.24),steel=mat(0xc4d0dc,.3,.25),gold=mat(0xe0b95d,.35);
 const hero=new THREE.Group();scene.add(hero);
@@ -137,9 +137,9 @@ function shieldAt(x,y,z,rot=0){if(shield.parent!==hero)hero.attach(shield);shiel
 attachBack();
 // Soft studio stage.
 const floor=add(new THREE.PlaneGeometry(100,100),mat(0x252d3a,.9),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-.01;
-scene.add(new THREE.HemisphereLight(0xe8f1ff,0x303846,1.35));
-const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-4,7,6);scene.add(key);
-const rim=new THREE.DirectionalLight(0x80baff,1.25);rim.position.set(5,4,-4);scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xcbd8ec,0x303846,.82));
+const key=new THREE.DirectionalLight(0xfff3df,1.45);key.position.set(-4,7,6);scene.add(key);
+const rim=new THREE.DirectionalLight(0x80baff,.58);rim.position.set(5,4,-4);scene.add(rim);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2.12,0);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=4.3;controls.maxDistance=13;controls.maxPolarAngle=Math.PI*.49;
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)};
