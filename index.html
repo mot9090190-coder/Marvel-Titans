@@ -64,7 +64,7 @@ star(body,[0,.54,.414],.60,.07);
 for(let i=0;i<3;i++)box(body,[.17,.22-i*.12,.407],[.54,.055,.035],i===1?red:white// Full visible legs: separate thighs, knees, long shins, ankles and boots.
 const legs=[];
 for(const s of [-1,1]){
- const leg=new THREE.Group();hero.add(leg);leg.position.set(s*.31,1.27,0);legs.push(leg);
+ const leg=new THREE.Group();hero.add(leg);leg.position.set(s*.31,1.43,0);legs.push(leg);
  // upper thigh emerges directly under the torso
  sphere(leg,[0,-.13,0],[.235,.30,.235],blue,48);
  link(leg,[0,-.20,0],[0,-.57,.015],.175,blue);
