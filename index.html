@@ -40,8 +40,8 @@ for(const s of [-1,1]){
 // of the head. It is a spherical shell patch, not a flat plane stuck to the front.
 {
  const positions=[],indices=[];
- const nx=144,ny=100;
- const theta0=-1.43,theta1=1.43,phi0=-.91,phi1=.94;
+ const nx=168,ny=128;
+ const theta0=-1.51,theta1=1.51,phi0=-1.27,phi1=1.43;
  const point=(u,v)=>{
    const th=theta0+(theta1-theta0)*u, ph=phi0+(phi1-phi0)*v;
    const x=1.025*Math.sin(th)*Math.cos(ph);
