@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Captain America — Clay Figure</title>
+<title>Captain America — 3D Hero</title>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17191d;font-family:system-ui,sans-serif;color:#eee}
@@ -21,18 +21,18 @@ import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/e
 
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x17191d);
 const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100); camera.position.set(6.8,4.8,9.5);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.25)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; document.querySelector('#view').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.0)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; document.querySelector('#view').appendChild(renderer.domElement);
 // Small generated fabric texture: no external downloads, phone-friendly.
 function fabricTexture(base, seed=1){
- const c=document.createElement('canvas');c.width=c.height=128;
+ const c=document.createElement('canvas');c.width=c.height=64;
  const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,128,128);
- let n=seed;for(let i=0;i<1700;i++){n=(n*1664525+1013904223)>>>0;const x=n%128;n=(n*1664525+1013904223)>>>0;const y=n%128;const a=.025+(n%8)/180;ctx.fillStyle=(n&1)?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';ctx.fillRect(x,y,1,1);}
+ let n=seed;for(let i=0;i<520;i++){n=(n*1664525+1013904223)>>>0;const x=n%128;n=(n*1664525+1013904223)>>>0;const y=n%128;const a=.025+(n%8)/180;ctx.fillStyle=(n&1)?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';ctx.fillRect(x,y,1,1);}
  ctx.strokeStyle='rgba(255,255,255,.045)';ctx.lineWidth=1;for(let i=0;i<128;i+=4){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,128);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(128,i);ctx.stroke();}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=2;return t;
 }
-const blueFabric=fabricTexture('#174f9b',7);
+const blueFabric=fabricTexture('#1769c9',7);
 const redFabric=fabricTexture('#a92331',13);
-const clay=new THREE.MeshStandardMaterial({color:0xffffff,map:blueFabric,roughness:.88,metalness:0});
+const clay=new THREE.MeshStandardMaterial({color:0xffffff,map:blueFabric,roughness:.76,metalness:0});
 const darkClay=new THREE.MeshStandardMaterial({color:0x102b50,roughness:.82,metalness:.02});
 const midClay=new THREE.MeshStandardMaterial({color:0x3974b8,roughness:.84,metalness:0});
 const white=new THREE.MeshStandardMaterial({color:0xf1f3f5,roughness:.62,metalness:.02});
@@ -43,18 +43,18 @@ const armPivots=[];
 const group=new THREE.Group(); scene.add(group);
 const smooth=(g)=>{g.computeVertexNormals();return g};
 function mesh(geo,mat=clay,parent=group){const m=new THREE.Mesh(smooth(geo),mat);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m}
-function ball(x,y,z,sx,sy,sz,mat=clay,parent=group){const m=mesh(new THREE.SphereGeometry(1,28,20),mat,parent);m.position.set(x,y,z);m.scale.set(sx,sy,sz);return m}
+function ball(x,y,z,sx,sy,sz,mat=clay,parent=group){const m=mesh(new THREE.SphereGeometry(1,20,14),mat,parent);m.position.set(x,y,z);m.scale.set(sx,sy,sz);return m}
 function rb(x,y,z,w,h,d,r=.16,mat=clay,parent=group){const m=mesh(new RoundedBoxGeometry(w,h,d,8,r),mat,parent);m.position.set(x,y,z);return m}
-function cyl(x,y,z,rt,rbm,h,mat=clay,rotZ=0,parent=group){const m=mesh(new THREE.CylinderGeometry(rt,rbm,h,28,2,false),mat,parent);m.position.set(x,y,z);m.rotation.z=rotZ;return m}
-function torus(x,y,z,r,t,mat=clay,rx=0,ry=0,rz=0,parent=group){const m=mesh(new THREE.TorusGeometry(r,t,10,48),mat,parent);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);return m}
-function tube(points,r=.035,mat=clay,parent=group){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));return mesh(new THREE.TubeGeometry(curve,24,r,8,false),mat,parent)}
-function extrudeShape(points,depth,mat=clay,parent=group,bevel=.035){const s=new THREE.Shape();s.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)s.lineTo(points[i][0],points[i][1]);s.closePath();return mesh(new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:24}),mat,parent)}
+function cyl(x,y,z,rt,rbm,h,mat=clay,rotZ=0,parent=group){const m=mesh(new THREE.CylinderGeometry(rt,rbm,h,18,1,false),mat,parent);m.position.set(x,y,z);m.rotation.z=rotZ;return m}
+function torus(x,y,z,r,t,mat=clay,rx=0,ry=0,rz=0,parent=group){const m=mesh(new THREE.TorusGeometry(r,t,8,32),mat,parent);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);return m}
+function tube(points,r=.035,mat=clay,parent=group){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));return mesh(new THREE.TubeGeometry(curve,16,r,6,false),mat,parent)}
+function extrudeShape(points,depth,mat=clay,parent=group,bevel=.035){const s=new THREE.Shape();s.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)s.lineTo(points[i][0],points[i][1]);s.closePath();return mesh(new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:12}),mat,parent)}
 // Feet and legs: 20% silhouette, compact and planted.
 for(const side of [-1,1]){
- const x=side*.39;
+ const x=side*.50;
  cyl(x,.67,0,.25,.29,.82,clay,0);
- rb(x,.29,.19,.55,.42,.88,.17);
- rb(x,.105,.20,.57,.13,.92,.055);
+ const boot=rb(x,.29,.19,.58,.42,.88,.17);boot.rotation.y=side*.12;
+ const sole=rb(x,.105,.20,.60,.13,.94,.055);sole.rotation.y=side*.12;
  torus(x,.91,0,.245,.055,midClay,Math.PI/2);
 }
 // Short barrel torso, centered directly beneath head.
@@ -72,7 +72,7 @@ for(let i=0;i<5;i++){const a=Math.PI+(i-2)*.43;const x=Math.sin(a)*.67,z=Math.co
 rb(0,1.08,.68,.22,.20,.09,.035,gold);
 // Arms angled down 30 degrees, glove mittens and cuffs.
 for(const side of [-1,1]){
- const pivot=new THREE.Group();group.add(pivot);pivot.position.set(side*.64,1.83,0);pivot.rotation.z=side*.52;armPivots.push(pivot);
+ const pivot=new THREE.Group();group.add(pivot);pivot.position.set(side*.70,1.88,0);pivot.rotation.z=side===-1?-.95:2.12;armPivots.push(pivot);
  const upper=cyl(0,-.23,0,.205,.23,.57,clay);upper.rotation.z=0;upper.position.set(0,-.24,0);pivot.add(upper);
  const cuff=mesh(new THREE.TorusGeometry(.205,.065,10,40),white,pivot);cuff.position.set(0,-.52,0);cuff.rotation.x=Math.PI/2;
  const mitten=mesh(new THREE.CapsuleGeometry(.19,.28,8,32),red,pivot);mitten.position.set(0,-.76,.015);mitten.scale.set(1.05,1,.92);
@@ -103,9 +103,9 @@ const A=extrudeShape([[-.23,0],[-.09,.46],[.09,.46],[.23,0],[.10,0],[.055,.13],[
 const shield=new THREE.Group();armPivots[0].add(shield);
 shield.position.set(-.43,-.70,.58);shield.rotation.set(-.08,-.10,-.30);shield.scale.set(.60,.60,.60);
 const disk=mesh(new THREE.SphereGeometry(.78,32,24),red,shield);disk.scale.set(1,1,.19);
-for(const r of [.61,.43]){const ring=mesh(new THREE.TorusGeometry(r,.075,10,48),white,shield);ring.position.z=.145;}
-const innerRed=mesh(new THREE.TorusGeometry(.25,.055,10,48),red,shield);innerRed.position.z=.16;
-const shStar=extrudeShape(starPts,.075,white,shield,.018);shStar.position.set(0,0,.17);shStar.scale.set(.68,.68,1);
+for(const r of [.61,.43]){const ring=mesh(new THREE.TorusGeometry(r,.075,10,48),white,shield);ring.position.z=.105;}
+const innerRed=mesh(new THREE.TorusGeometry(.25,.055,10,48),red,shield);innerRed.position.z=.12;
+const shStar=extrudeShape(starPts,.075,white,shield,.018);shStar.position.set(0,0,.13);shStar.scale.set(.68,.68,1);
 // Ground and studio lights.
 const floor=mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x24272d,roughness:.95,metalness:0}),scene);floor.rotation.x=-Math.PI/2;floor.position.y=0;floor.receiveShadow=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x42464f,1.15));
