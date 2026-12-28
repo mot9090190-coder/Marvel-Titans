@@ -37,7 +37,7 @@ for(const side of [-1,1]){
 const body=new THREE.Group();hero.add(body);body.position.y=1.30;body.scale.set(1.02,.70,1.02);
 // Smooth compact chibi torso: one soft suit shape, deliberately no visible muscles or abs.
 {
- const profile=[[-.22,.38,.30],[-.16,.48,.36],[-.04,.55,.405],[.15,.59,.43],[.37,.60,.435],[.58,.55,.40],[.76,.43,.33],[.84,.30,.25]];
+ const profile=[[-.22,.34,.27],[-.16,.40,.32],[-.04,.49,.37],[.15,.57,.415],[.37,.60,.435],[.58,.55,.40],[.76,.43,.33],[.84,.30,.25]];
  const radial=96,verts=[],indices=[];
  for(let j=0;j<profile.length;j++){const [y,rx,rz]=profile[j];for(let i=0;i<=radial;i++){const a=i/radial*Math.PI*2;verts.push(Math.cos(a)*rx,y,Math.sin(a)*rz)}}
  for(let j=0;j<profile.length-1;j++)for(let i=0;i<radial;i++){const a=j*(radial+1)+i,b=a+1,c=(j+1)*(radial+1)+i,d=c+1;indices.push(a,c,b,b,c,d)}
@@ -48,8 +48,9 @@ for(const side of [-1,1]){
  const strap=box(body,[side*.34,.53,.435],[.115,.93,.055],black);strap.rotation.z=side*-.30;
  sphere(body,[side*.47,.91,.02],[.20,.20,.22],black,40);
 }
-// Compact hip bridge.
-sphere(hero,[0,1.04,0],[.52,.16,.34],black,48);
+// Thin utility belt at the waist; no bulky black hip/abdomen piece.
+tor(hero,[0,1.17,0],.435,.027,black,Math.PI/2);
+box(hero,[0,1.17,.435],[.16,.105,.045],steel);
 // Anatomically shaped legs with smooth thigh-to-knee-to-calf transitions.
 const legs=[];
 for(const side of [-1,1]){
@@ -57,7 +58,7 @@ for(const side of [-1,1]){
  const profile=[new THREE.Vector2(0,-.91),new THREE.Vector2(.105,-.91),new THREE.Vector2(.125,-.83),new THREE.Vector2(.135,-.72),new THREE.Vector2(.155,-.59),new THREE.Vector2(.17,-.48),new THREE.Vector2(.19,-.34),new THREE.Vector2(.215,-.17),new THREE.Vector2(.22,-.04),new THREE.Vector2(.205,.09),new THREE.Vector2(.16,.20),new THREE.Vector2(.11,.27),new THREE.Vector2(0,.28)];
  add(new THREE.LatheGeometry(profile,64),red,leg);
  // Keep the leg silhouette clean: one smooth boot piece, no extra toe, shin or knee overlays.
- sphere(leg,[0,-.78,.16],[.18,.19,.27],black,48);
+ sphere(leg,[0,-.69,.12],[.17,.32,.17],black,48);
 }
 // Compact segmented arms: red upper sleeves, black gauntlets and gloves.
 const arms=[];
@@ -65,10 +66,8 @@ for(const side of [-1,1]){
  const shoulder=new THREE.Group();hero.add(shoulder);shoulder.position.set(side*.57,1.76,0);shoulder.scale.setScalar(.70);
  sphere(shoulder,[0,0,0],[.27,.27,.29],black,40);
  link(shoulder,[0,-.04,0],[side*.04,-.34,.07],.19,red,.17);
- sphere(shoulder,[side*.04,-.36,.07],[.19,.18,.19],red,40);
  const fore=new THREE.Group();shoulder.add(fore);fore.position.set(side*.04,-.36,.07);
  link(fore,[0,0,0],[side*.02,-.30,.13],.16,black,.15);
- sphere(fore,[side*.02,-.34,.16],[.17,.15,.17],black,40);
  arms.push({shoulder,fore});
 }
 // Two detailed crossed katanas on the upper back; hilts stay below the head.
