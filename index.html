@@ -51,14 +51,38 @@ function tintModel(root){
 const loader=new GLTFLoader();
 const loadStage=document.querySelector('#loadstage'),loadBar=document.querySelector('#loadbar'),loadPercent=document.querySelector('#loadpercent'),loadBytes=document.querySelector('#loadbytes'),loadNote=document.querySelector('#loadnote'),reloadButton=document.querySelector('#reload');
 let loadFinished=false,receivedBytes=0;
-const loadWatchdog=setTimeout(()=>{if(loadFinished)return;loadStage.textContent='Загрузка занимает слишком много времени';loadPercent.textContent='НЕТ ОТВЕТА';loadNote.textContent='Сервер модели или 3D-движок не ответил. Можно повторить попытку.';reloadButton.hidden=false},30000);
-loader.load('./assets/captain-america-rig-base.glb',gltf=>{
- hero=gltf.scene;hero.position.set(0,0,0);stage.add(hero);tintModel(hero);addDetails(hero);
- mixer=new THREE.AnimationMixer(hero);gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});
- const idle=actions['idle-subtle']||Object.values(actions)[0];if(idle){current=idle;current.play()}
- loadFinished=true;clearTimeout(loadWatchdog);loadBar.style.width='100%';loadPercent.textContent='100%';loadStage.textContent='Модель готова';loadNote.textContent='Персонаж и анимации загружены.';loadBytes.textContent=(receivedBytes/1048576).toFixed(2)+' МБ';
-document.querySelector('#status').textContent='Модель загружена · '+gltf.animations.length+' анимаций · скелет активен';setTimeout(()=>document.querySelector('#loader').classList.add('hide'),450);
-},event=>{if(!event)return;receivedBytes=event.loaded||0;const total=event.total||0;const pct=total?Math.min(99,Math.round(event.loaded/total*100)):0;loadStage.textContent=total?'Получение 3D-модели…':'Получение данных модели…';loadBar.style.width=pct+'%';loadPercent.textContent=total?pct+'%':'ЗАГРУЗКА';loadBytes.textContent=(receivedBytes/1048576).toFixed(2)+' МБ'+(total?' / '+(total/1048576).toFixed(2)+' МБ':'');},e=>{loadFinished=true;clearTimeout(loadWatchdog);loadStage.textContent='Не удалось загрузить 3D-модель';loadPercent.textContent='ОШИБКА';loadNote.textContent='Проверь подключение к интернету и повтори загрузку.';reloadButton.hidden=false;document.querySelector('#status').textContent='Ошибка загрузки модели';console.error(e)});
+const assetUrl=new URL('./assets/captain-america-rig-base.glb',import.meta.url);
+const loadWatchdog=setTimeout(()=>{if(loadFinished)return;loadStage.textContent='Загрузка занимает слишком много времени';loadPercent.textContent='ТАЙМ-АУТ';loadNote.textContent='Проверь доступность файла модели и повтори попытку.';reloadButton.hidden=false},60000);
+async function fetchModel(){
+ loadStage.textContent='Подключение к файлу 3D-модели…';
+ const response=await fetch(assetUrl.href,{cache:'no-store'});
+ if(!response.ok)throw new Error('HTTP '+response.status+' при загрузке модели');
+ const total=Number(response.headers.get('content-length'))||0;
+ if(!response.body){const buffer=await response.arrayBuffer();receivedBytes=buffer.byteLength;updateProgress(receivedBytes,total||receivedBytes);return buffer}
+ const reader=response.body.getReader(),chunks=[];
+ while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);receivedBytes+=value.byteLength;updateProgress(receivedBytes,total)}
+ const buffer=new Uint8Array(receivedBytes);let offset=0;for(const chunk of chunks){buffer.set(chunk,offset);offset+=chunk.byteLength}
+ return buffer.buffer;
+}
+function updateProgress(loaded,total){
+ const pct=total?Math.min(99,Math.round(loaded/total*100)):0;
+ loadStage.textContent='Загрузка файла модели…';
+ loadBar.style.width=pct+'%';
+ loadPercent.textContent=total?pct+'%':'ПОЛУЧЕНИЕ ДАННЫХ';
+ loadBytes.textContent=(loaded/1048576).toFixed(2)+' МБ'+(total?' / '+(total/1048576).toFixed(2)+' МБ':'');
+}
+fetchModel().then(buffer=>{
+ loadStage.textContent='Обработка геометрии и анимаций…';
+ loader.parse(buffer,'./assets/',gltf=>{
+  hero=gltf.scene;hero.position.set(0,0,0);stage.add(hero);tintModel(hero);addDetails(hero);
+  mixer=new THREE.AnimationMixer(hero);gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});
+  const idle=actions['idle-subtle']||Object.values(actions)[0];if(idle){current=idle;current.play()}
+  loadFinished=true;clearTimeout(loadWatchdog);loadBar.style.width='100%';loadPercent.textContent='100%';loadStage.textContent='Модель готова';loadNote.textContent='Персонаж и анимации загружены.';loadBytes.textContent=(receivedBytes/1048576).toFixed(2)+' МБ';
+  document.querySelector('#status').textContent='Модель загружена · '+gltf.animations.length+' анимаций · скелет активен';setTimeout(()=>document.querySelector('#loader').classList.add('hide'),450);
+ },error=>{throw error});
+}).catch(e=>{
+ loadFinished=true;clearTimeout(loadWatchdog);loadStage.textContent='Не удалось загрузить 3D-модель';loadPercent.textContent='ОШИБКА';loadNote.textContent='Причина: '+(e.message||'неизвестная ошибка');reloadButton.hidden=false;document.querySelector('#status').textContent='Ошибка загрузки модели';console.error(e);
+});
 document.querySelector('#anim').onchange=e=>{if(!mixer)return;const next=actions[e.target.value];if(!next)return;if(current)current.fadeOut(.22);next.reset().fadeIn(.22).play();current=next};
 document.querySelector('#auto').onclick=()=>{auto=!auto;document.querySelector('#auto').textContent='Вращение '+(auto?'ВКЛ':'ВЫКЛ')};
 document.querySelector('#reset').onclick=()=>{stage.rotation.set(0,0,0);zoom=3.55;camera.position.set(0,1.03,zoom)};
