@@ -35,22 +35,17 @@ for(const s of [-1,1]){
  // tiny vinyl eye catchlight
  sphere(head,[s*.39-.035,.39,.842],[.025,.035,.012],white,24);
 }
-// Full rounded cowl with crown, temples, cheek guards and a continuous jaw rim.
-// The face opening stays centered; the helmet reaches the chin and hides ears.
-const cap=add(new THREE.SphereGeometry(1,64,48,0,Math.PI*2,0,Math.PI*.68),blue,head);
-cap.position.set(0,.67,-.02);cap.scale.set(1.045,.88,.91);
-for(const s of [-1,1]){
- sphere(head,[s*.78,.13,.28],[.29,.62,.49],blue,48);
- sphere(head,[s*.73,-.28,.27],[.27,.34,.43],blueHi,40);
-}
-const brow=box(head,[0,.39,.77],[1.48,.13,.16],blueHi);brow.rotation.x=-.06;
-box(head,[0,-.48,.62],[1.24,.12,.22],navy);
-// White A emblem on front of helmet.
-const A=new THREE.Shape();A.moveTo(-.22,0);A.lineTo(-.09,.40);A.lineTo(.09,.40);A.lineTo(.22,0);A.lineTo(.12,0);A.lineTo(.075,.13);A.lineTo(-.075,.13);A.lineTo(-.12,0);A.closePath();
-const emblem=add(new THREE.ExtrudeGeometry(A,{depth:.045,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),white,head);emblem.position.set(0,1.01,.79);
-// Tiny lower-face nose and subtle mouth line, kept toy-like.
-sphere(head,[0,.05,.82],[.09,.105,.08],skin,32);
-box(head,[0,-.16,.80],[.18,.025,.025],mat(0x9b6e60));
+// Full-face blue mask: no helmet or crown. Only eye and mouth openings remain.
+const maskShape=new THREE.Shape();
+maskShape.absellipse(0,.30,.79,.91,0,Math.PI*2,false,0);
+const leftEye=new THREE.Path();leftEye.absellipse(-.39,.31,.205,.145,0,Math.PI*2,true,0);
+const rightEye=new THREE.Path();rightEye.absellipse(.39,.31,.205,.145,0,Math.PI*2,true,0);
+const mouthHole=new THREE.Path();mouthHole.absellipse(0,-.34,.205,.075,0,Math.PI*2,true,0);
+maskShape.holes.push(leftEye,rightEye,mouthHole);
+const mask=add(new THREE.ExtrudeGeometry(maskShape,{depth:.035,bevelEnabled:true,bevelSize:.018,bevelThickness:.012,bevelSegments:3}),blue,head);
+mask.position.set(0,0,.805);
+// A slim lower contour keeps the mouth opening readable.
+box(head,[0,-.34,.852],[.24,.025,.018],mat(0x9b6e60));
 // Cleaner compact chest silhouette: one torso volume, no stacked shoulder
 // bulge and no round red belly medallion.
 const body=new THREE.Group();hero.add(body);body.position.y=1.42;
