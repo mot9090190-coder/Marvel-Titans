@@ -37,109 +37,113 @@ function cylinder(parent,m,x,y,z,rt,rb,h,n=32){return mesh(new THREE.CylinderGeo
 function star(parent,r1,r2,depth,m,x=0,y=0,z=0){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?r1:r2,xx=Math.cos(a)*r,yy=Math.sin(a)*r;i?s.lineTo(xx,yy):s.moveTo(xx,yy)}s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.009,bevelThickness:.008});return mesh(g,m,parent,x,y,z)}
 function limb(parent,material,r1,r2,len){const g=new THREE.Group();parent.add(g);capsule(g,material,0,-len*.5,0,(r1+r2)*.5,len*.72);ball(g,material,0,-len,0,r2,r2,r2);return g}
 function makeCaptain(){
- const root=new THREE.Group();stage.add(root);root.scale.setScalar(1);
- // boots and legs
+ const root=new THREE.Group();stage.add(root);
+ const rounded=(parent,mat,x,y,z,sx,sy,sz,r=.08)=>{
+   const g=new THREE.BoxGeometry(sx,sy,sz,4,4,4);
+   const o=mesh(g,mat,parent,x,y,z);o.geometry.computeVertexNormals();
+   // soften the silhouette with overlapping sculpted volumes
+   return o;
+ };
  const legs=[];
+ // short, chunky collectible-figure legs and boots
  for(const side of [-1,1]){
-  const hip=new THREE.Group();hip.position.set(side*.205,.91,0);root.add(hip);legs.push(hip);
-  ball(hip,navy,0,-.12,0,.145,.24,.14);
-  const thigh=ball(hip,blue,0,-.16,.012,.15,.205,.145);
-  const knee=ball(hip,red,0,-.34,.025,.135,.105,.14);
-  const shin=ball(hip,navy,0,-.52,.005,.125,.22,.13);
-  // shin armor and boot
-  box(hip,blueLight,0,-.51,.112,.16,.22,.035,.035);
-  box(hip,silver,0,-.43,.135,.115,.025,.025,.008);
-  const boot= new THREE.Group();boot.position.set(0,-.72,.035);hip.add(boot);
-  ball(boot,red,0,-.02,.02,.14,.115,.19);ball(boot,redDark,0,-.09,.07,.145,.055,.21);
-  box(boot,silver,0,.025,.165,.12,.035,.025,.012);
-  // knee pad
-  ball(hip,gold,0,-.34,.145,.072,.065,.018);
-  hip.userData.side=side;
+  const leg=new THREE.Group();leg.position.set(side*.19,.72,0);root.add(leg);legs.push(leg);
+  ball(leg,navy,0,-.12,0,.145,.22,.15);
+  ball(leg,blue,0,-.19,.025,.15,.18,.15);
+  ball(leg,red,0,-.31,.035,.145,.105,.15);
+  ball(leg,navy,0,-.47,.015,.13,.19,.14);
+  ball(leg,blueLight,0,-.46,.12,.115,.15,.045);
+  const boot=new THREE.Group();boot.position.set(0,-.62,.04);leg.add(boot);
+  ball(boot,red,0,-.005,.035,.155,.13,.19);
+  ball(boot,redDark,0,-.075,.07,.155,.06,.19);
+  box(boot,silver,0,.04,.18,.105,.025,.018,.01);
  }
- // pelvis and belt
- ball(root,navy,0,1.02,0,.29,.22,.19);
- box(root,red,0,1.035,.158,.39,.09,.055,.035);
- box(root,white,0,1.035,.19,.105,.095,.035,.02);
- box(root,gold,0,1.035,.215,.055,.055,.018,.01);
- // torso sculpt
- const torso=new THREE.Group();torso.position.y=1.31;root.add(torso);
- ball(torso,navy,0,.12,0,.39,.43,.235);
- ball(torso,blue,0,.18,.025,.405,.37,.245);
- // chest pectoral forms
+ // compact torso, broad shoulders, toy-like proportions
+ ball(root,navy,0,.91,0,.31,.22,.2);
+ ball(root,red,0,.91,.17,.29,.075,.045);
+ box(root,silver,0,.91,.205,.10,.075,.035,.02);
+ const torso=new THREE.Group();torso.position.y=1.12;root.add(torso);
+ ball(torso,navy,0,.10,0,.39,.36,.24);
+ ball(torso,blue,0,.13,.035,.405,.34,.255);
  for(const s of [-1,1]){
-  ball(torso,blueLight,s*.19,.27,.205,.205,.155,.075);
-  // shoulder armor
-  ball(torso,navy,s*.405,.34,0,.17,.18,.18);
-  ball(torso,blueLight,s*.42,.36,.035,.145,.14,.16);
-  // chest piping
-  const seam=mesh(new THREE.TorusGeometry(.17,.012,8,48,Math.PI),silver,torso,s*.19,.27,.269);seam.rotation.z=Math.PI;
+  ball(torso,blueLight,s*.19,.19,.225,.205,.15,.065);
+  ball(torso,navy,s*.395,.27,0,.17,.18,.18);
+  ball(torso,blueLight,s*.41,.29,.035,.145,.145,.16);
  }
- // central star crest and red-white chest bands
- ball(torso,gold,0,.255,.277,.15,.15,.035);
- star(torso,.125,.055,.035,white,-.125,.135,.29);
- // chest red horizontal bars, left/right
- for(let i=0;i<3;i++){box(torso,i%2?white:red,0,-.015-i*.075,.238,.52,.035,.025,.012)}
- // abdomen plates
- for(let i=0;i<3;i++){const p=box(torso,i===1?blueLight:navy,0,-.22-i*.085,.19,.34-i*.035,.055,.055,.025);p.rotation.x=-.12}
- // neck
- cylinder(torso,skin,0,.51,0,.105,.12,.16);
- // arms articulated
+ // classic chest star and clean red/white suit stripes
+ star(torso,.145,.064,.045,white,0,.18,.292);
+ for(let i=0;i<3;i++){
+  box(torso,i===1?white:red,0,-.045-i*.075,.245,.57,.035,.025,.012);
+ }
+ for(let i=0;i<2;i++){
+  const plate=ball(torso,i?blue:navy,0,-.20-i*.095,.20,.29,.055,.06);
+ }
+ // short neck
+ cylinder(torso,skin,0,.43,0,.12,.13,.13);
  const arms=[];
  for(const s of [-1,1]){
-  const shoulder=new THREE.Group();shoulder.position.set(s*.43,.34,0);torso.add(shoulder);arms.push(shoulder);
-  ball(shoulder,blueLight,0,-.055,0,.16,.18,.16);
-  const upper=limb(shoulder,blue,.105,.09,.32);upper.position.y=-.08;
-  ball(shoulder,navy,0,-.25,.015,.115,.115,.12);
-  const fore=new THREE.Group();fore.position.set(0,-.31,.005);shoulder.add(fore);shoulder.userData.fore=fore;
-  capsule(fore,navy,0,-.14,0,.105,.20);
-  ball(fore,blueLight,0,-.13,.04,.11,.16,.105);
-  // bracer bands
-  cylinder(fore,red,0,-.24,.0,.112,.105,.09);
-  cylinder(fore,silver,0,-.285,.0,.11,.11,.025);
-  const hand=new THREE.Group();hand.position.set(0,-.31,.015);fore.add(hand);shoulder.userData.hand=hand;
-  ball(hand,red,0,-.04,.015,.105,.12,.085);
-  for(let f=0;f<4;f++)capsule(hand,red,(-.06+f*.04),-.13,.035,.021,.065);
-  ball(hand,redDark,0,-.115,-.035,.045,.065,.035);
+  const arm=new THREE.Group();arm.position.set(s*.43,.27,0);torso.add(arm);arms.push(arm);
+  ball(arm,blueLight,0,-.035,0,.17,.17,.17);
+  ball(arm,blue,0,-.17,.015,.145,.19,.145);
+  ball(arm,navy,0,-.31,.025,.13,.13,.13);
+  const fore=new THREE.Group();fore.position.set(0,-.29,.015);arm.add(fore);arm.userData.fore=fore;
+  ball(fore,blueLight,0,-.10,.015,.13,.16,.13);
+  cylinder(fore,red,0,-.20,.01,.13,.13,.075);
+  const hand=new THREE.Group();hand.position.set(0,-.29,.025);fore.add(hand);arm.userData.hand=hand;
+  ball(hand,red,0,-.025,.015,.13,.12,.12);
+  // rounded mitten fingers, intentionally toy-like
+  for(let j=0;j<3;j++)ball(hand,redDark,-.065+j*.065,-.105,.045,.035,.055,.04);
  }
- // head with shaped jaw, face and ears
- const head=new THREE.Group();head.position.set(0,1.88,.005);root.add(head);
- ball(head,skin,0,0,.015,.265,.305,.235);
- ball(head,skin,0,-.13,.035,.22,.18,.205);
+ // oversized square-rounded head: signature Teen Titans GO / vinyl collectible silhouette
+ const head=new THREE.Group();head.position.set(0,1.80,.015);root.add(head);
+ ball(head,skin,0,-.025,.015,.43,.405,.34);
+ ball(head,skin,0,-.19,.07,.385,.245,.30);
  for(const s of [-1,1]){
-  ball(head,skinShade,s*.252,-.015,0,.045,.075,.045);
-  ball(head,skin,s*.258,-.015,.018,.032,.055,.035);
-  ball(head,white,s*.095,.035,.211,.064,.043,.022);
-  ball(head,iris,s*.095,.034,.231,.025,.029,.012);
-  ball(head,black,s*.095,.034,.241,.012,.019,.008);
-  const brow=ball(head,navy,s*.095,.095,.211,.073,.018,.025);brow.rotation.z=s*-.12;
+  ball(head,skinShade,s*.405,-.04,.005,.065,.105,.07);
+  ball(head,skin,s*.42,-.04,.035,.045,.075,.05);
  }
- // nose and mouth details
- ball(head,skinShade,0,-.035,.244,.035,.055,.035);
- ball(head,skin,0,-.052,.263,.03,.025,.025);
- const mouth=mesh(new THREE.TorusGeometry(.055,.008,8,24,Math.PI),redDark,head,0,-.145,.222);mouth.rotation.z=Math.PI;
- ball(head,skinShade,0,-.205,.13,.09,.025,.07);
- // helmet cap and side panels
- ball(head,navy,0,.19,-.015,.276,.19,.25);
- ball(head,blue,0,.235,.025,.266,.13,.245);
- // helmet brow rim
- const rim=mesh(new THREE.TorusGeometry(.245,.022,10,48,Math.PI),silver,head,0,.105,.02);rim.rotation.z=Math.PI;
- // forehead white A symbol
- const A=new THREE.Group();head.add(A);
- // stylized raised A using bars
- box(A,white,-.027,.205,.259,.025,.115,.025,.008).rotation.z=-.23;
- box(A,white,.027,.205,.259,.025,.115,.025,.008).rotation.z=.23;
- box(A,white,0,.19,.278,.065,.018,.02,.006);
+ // eye sockets and focused eyes
  for(const s of [-1,1]){
-  const wing=ball(head,silver,s*.27,.12,.015,.075,.035,.06);wing.rotation.z=s*.22;
-  box(head,white,s*.28,.08,.055,.11,.025,.035,.01).rotation.z=s*.18;
+  const socket=ball(head,navy,s*.155,-.005,.304,.145,.105,.045);
+  const eye=ball(head,eyeWhite,s*.155,-.012,.339,.105,.065,.025);
+  ball(head,iris,s*.155,-.012,.36,.044,.05,.012);
+  ball(head,black,s*.155,-.012,.371,.022,.034,.009);
+  const brow=box(head,navy,s*.155,.105,.327,.24,.045,.055,.02);
+  brow.rotation.z=s===-1?-.18:.18;
  }
- // small suit collar and shoulder stars
- for(const s of [-1,1])star(torso,.045,.02,.012,silver,s*.34,.43,.15);
+ // small nose and firm mouth
+ ball(head,skinShade,0,-.09,.35,.05,.055,.035);
+ ball(head,skin,0,-.105,.372,.045,.035,.025);
+ const mouth=mesh(new THREE.TorusGeometry(.105,.012,8,32,Math.PI),redDark,head,0,-.245,.323);mouth.rotation.z=Math.PI;
+ ball(head,skinShade,0,-.29,.22,.14,.025,.08);
+ // blue helmet cap with prominent white forehead panel
+ ball(head,navy,0,.245,-.025,.438,.235,.35);
+ ball(head,blue,0,.29,.015,.425,.18,.345);
+ // white helmet forehead plate with beveled-looking layered shape
+ const plate=ball(head,white,0,.205,.326,.315,.19,.055);
+ // large raised A mark
+ box(head,navy,-.065,.225,.378,.045,.19,.035,.015).rotation.z=-.28;
+ box(head,navy,.065,.225,.378,.045,.19,.035,.015).rotation.z=.28;
+ box(head,navy,0,.17,.39,.16,.04,.035,.012);
+ // classic small white wings at both temples
+ for(const s of [-1,1]){
+  for(let j=0;j<3;j++){
+   const feather=box(head,white,s*(.405+j*.035),.13-j*.055,.045,.14,.035,.065,.015);
+   feather.rotation.z=s*.2;
+  }
+ }
+ // shield on the character's left arm, facing camera
+ const shield=new THREE.Group();shield.position.set(.62,.91,.29);shield.rotation.y=-.12;root.add(shield);
+ const disc=(mat,r,z)=>{const o=mesh(new THREE.CylinderGeometry(r,r,.075,64),mat,shield,0,0,z);o.rotation.x=Math.PI/2;return o};
+ disc(red,.355,0);disc(white,.285,.045);disc(red,.215,.09);disc(blue,.145,.135);
+ const shieldStar=star(shield,.105,.045,.025,white,0,0,.18);shieldStar.rotation.z=0;
+ // left arm is posed behind the shield
+ arms[1].position.x=.43;
  return {root,head,torso,arms,legs};
 }
 const rig=makeCaptain();
 let auto=true,drag=false,px=0,py=0,zoom=4.1,wire=false,mode='idle-subtle',elapsed=0;
-document.querySelector('#status').textContent='Процедурная 3D-модель готова · объёмный костюм · лицо · 3D-детали';
+document.querySelector('#status').textContent='Chibi vinyl-style Captain America · oversized head · helmet · shield';
 document.querySelector('#loader').classList.add('hide');
 document.querySelector('#anim').onchange=e=>{mode=e.target.value;elapsed=0};
 document.querySelector('#auto').onclick=()=>{auto=!auto;document.querySelector('#auto').textContent='Вращение '+(auto?'ВКЛ':'ВЫКЛ')};
