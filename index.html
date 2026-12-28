@@ -1,85 +1,145 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Deadpool — Rigged Suit</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Marvel Titans — Iron Man Vinyl</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#424a58 0%,#202630 55%,#101319 100%);color:#f5f6f8;font-family:system-ui,sans-serif}#view{position:fixed;inset:0}#label{position:fixed;top:14px;left:14px;padding:9px 12px;border:1px solid #ffffff35;border-radius:12px;background:#111722c9;font-size:11px;letter-spacing:.12em;font-weight:700}#anim{position:fixed;right:12px;top:12px;background:#202b3b;color:#fff;border:1px solid #ffffff55;border-radius:10px;padding:10px;font:14px system-ui}#hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;color:#d0d7e2;font-size:12px;pointer-events:none}
-</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js"}}</script></head>
-<body><div id="view"></div><div id="label">MARVEL · DEADPOOL · FULL SUIT</div><select id="anim"><option value="idle-subtle">Фирменная стойка</option><option value="greeting">Приветствие</option><option value="walk">Шаг</option></select><div id="hint">Проведи пальцем — вращение · Щипок — масштаб</div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111722;color:#f5f7fb;font-family:system-ui,sans-serif}#view{position:fixed;inset:0}
+#label{position:fixed;top:13px;left:13px;padding:9px 12px;border:1px solid #ffffff30;border-radius:12px;background:#101722d9;font-size:11px;letter-spacing:.13em;font-weight:800}
+#anim{position:fixed;right:12px;top:12px;max-width:48%;background:#202b3b;color:white;border:1px solid #ffffff55;border-radius:10px;padding:10px;font:14px system-ui}
+#hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;color:#c8d2df;font-size:12px;pointer-events:none;text-shadow:0 1px 4px #000}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="view"></div><div id="label">MARVEL TITANS · IRON MAN · VINYL EDITION</div>
+<select id="anim"><option value="idle">Фирменная стойка</option><option value="wave">Приветствие</option><option value="flight">Режим полёта</option><option value="walk">Шаг</option></select>
+<div id="hint">Проведи пальцем — вращение · Щипок — масштаб</div>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/controls/OrbitControls.js';
-import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/loaders/GLTFLoader.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x171e29);
-const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,100);camera.position.set(3.8,2.45,5.8);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;document.querySelector('#view').appendChild(renderer.domElement);
-const mat=(c,r=.42,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-scene.add(new THREE.HemisphereLight(0xdce7fa,0x252b35,1.05));
-const key=new THREE.DirectionalLight(0xfff0dc,1.65);key.position.set(-3,6,5);scene.add(key);
-const rim=new THREE.DirectionalLight(0x8cbcff,.8);rim.position.set(4,3,-4);scene.add(rim);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(2.2,80),mat(0x252d3a,.88));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;scene.add(floor);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.12,0);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=2.7;controls.maxDistance=9;controls.maxPolarAngle=Math.PI*.49;
+import {RoundedBoxGeometry} from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x151d2a);scene.fog=new THREE.Fog(0x151d2a,7,15);
+const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,60);camera.position.set(3.4,2.45,6.8);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#view').appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.22,0);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=3.1;controls.maxDistance=9;controls.maxPolarAngle=Math.PI*.49;
+const mat=(color,roughness=.27,metalness=.35,extra={})=>new THREE.MeshPhysicalMaterial({color,roughness,metalness,clearcoat:.75,clearcoatRoughness:.2,...extra});
+const red=mat(0xb51d28,.24,.48),redDark=mat(0x70121b,.3,.42),gold=mat(0xe7a934,.22,.62),goldLight=mat(0xffd36a,.2,.58),dark=mat(0x202733,.38,.25),black=mat(0x090e17,.25,.25),glow= new THREE.MeshBasicMaterial({color:0x75eaff}),white=mat(0xf5f8ff,.2,.2);
+scene.add(new THREE.HemisphereLight(0xd9e8ff,0x34212a,1.25));
+const key=new THREE.DirectionalLight(0xffe5c3,2.1);key.position.set(-3,6,5);scene.add(key);
+const rim=new THREE.DirectionalLight(0x76baff,1.25);rim.position.set(4,3,-4);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(2.4,96),mat(0x222d3d,.82,.12));floor.rotation.x=-Math.PI/2;floor.position.y=-.055;scene.add(floor);
+const platform=new THREE.Mesh(new THREE.CylinderGeometry(.92,.98,.12,64),mat(0x303b4c,.34,.55));platform.position.y=.015;scene.add(platform);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.82,.018,8,96),mat(0x4ca8d8,.24,.72,{emissive:0x12354d,emissiveIntensity:.55}));ring.rotation.x=Math.PI/2;ring.position.y=.08;scene.add(ring);
 const hero=new THREE.Group();scene.add(hero);
-const loader=new GLTFLoader();
-loader.load('https://raw.githubusercontent.com/mot9090190-coder/Marvel-Titans/main/assets/captain-america-rig-base.glb',gltf=>{
- const source=gltf.scene;hero.add(source);
- let base=null;source.traverse(o=>{if(o.isSkinnedMesh)base=o});
- if(!base){document.querySelector('#label').textContent='MODEL LOAD ERROR';return}
- // Keep the supplied skeleton, weights, bind pose and animation clips unchanged.
- // The costume is a separate, skin-tight textile shell copied from the exact body surface.
- const geo=base.geometry.clone();
- const p=geo.attributes.position,n=geo.attributes.normal;
- const colors=new Float32Array(p.count*3);
- const red=new THREE.Color(0xb51a28),deep=new THREE.Color(0x74101a),black=new THREE.Color(0x17191d),ivory=new THREE.Color(0xe9e1d7);
- for(let i=0;i<p.count;i++){
-  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(x);
-  let col=red;
-  // Only surface regions of the close-fitting shell change material zone.
-  if(y>1.035&&z>.065&&ax>.025)col=black; // full mask
-  if(y<.105)col=black; // boot surface
-  if(y<.43&&ax>.14)col=black; // glove/outer hand zones at extremities
-  if(y>.43&&y<.49)col=deep; // narrow waist/belt band
-  // Small dark red tailoring panels follow the torso's own contours.
-  if(y>.53&&y<.91&&ax>.12&&ax<.24&&z>.02)col=deep;
-  // Pale lenses are tiny patches, not oversized face plates.
-  if(y>1.105&&y<1.16&&z>.14&&ax>.035&&ax<.105)col=ivory;
-  colors[i*3]=col.r;colors[i*3+1]=col.g;colors[i*3+2]=col.b;
-  p.setXYZ(i,p.getX(i)+n.getX(i)*.009,p.getY(i)+n.getY(i)*.009,p.getZ(i)+n.getZ(i)*.009);
- }
- geo.setAttribute('color',new THREE.BufferAttribute(colors,3));geo.computeVertexNormals();
- // Fine woven cotton texture, physically separate from the untouched source mesh.
- const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
- const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,256,256);
- for(let y=0;y<256;y+=2)for(let x=0;x<256;x+=2){
-  const v=((x*13+y*7)%11)/110;
-  ctx.fillStyle='rgba(255,255,255,'+v+')';ctx.fillRect(x,y,1,1);
-  ctx.fillStyle='rgba(30,0,0,'+(0.035+v/2)+')';ctx.fillRect(x+1,y+1,1,1);
- }
- const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(3,4);
- const fabric=new THREE.MeshStandardMaterial({map:tex,vertexColors:true,roughness:1,metalness:0,side:THREE.DoubleSide});
- const shell=new THREE.SkinnedMesh(geo,fabric);shell.name='TAILORED_COTTON_SUIT';shell.bind(base.skeleton,base.bindMatrix);shell.bindMode=base.bindMode;shell.frustumCulled=false;shell.castShadow=true;shell.receiveShadow=true;
- base.visible=false;
- base.parent.add(shell);
- // Fine raised stitched seams are curves laid just above the shell surface.
- const seamMat=new THREE.MeshStandardMaterial({color:0x4e1017,roughness:1});
- function seam(points,r=.0022){
-  const curve=new THREE.CatmullRomCurve3(points.map(v=>new THREE.Vector3(...v)));
-  const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,32,r,5,false),seamMat);
-  tube.name='stitched cotton seam';source.add(tube);
-  // Parent seams to the torso so the lines move with the body.
-  bones.Chest?.attach(tube);
- }
- const bones={};source.traverse(o=>{if(o.isBone)bones[o.name]=o});
- seam([[0,.57,.15],[.07,.66,.15],[.11,.79,.13],[.14,.88,.09]]);
- seam([[0,.57,.15],[-.07,.66,.15],[-.11,.79,.13],[-.14,.88,.09]]);
- seam([[-.18,.89,.07],[-.12,.94,.08],[0,.96,.08],[.12,.94,.08],[.18,.89,.07]]);
- seam([[0,.52,.15],[0,.62,.155],[0,.74,.15],[0,.87,.12],[0,.93,.09]],.0025);
- const mixer=new THREE.AnimationMixer(source);
- const clips=gltf.animations||[],actions={};for(const clip of clips)actions[clip.name]=mixer.clipAction(clip);
- const select=document.querySelector('#anim');let active=null;
- function play(name){if(active)active.fadeOut(.2);active=actions[name];if(active){active.reset().fadeIn(.2).play()}}
- play(select.value);select.addEventListener('change',()=>play(select.value));
- window.__mixer=mixer;
-},undefined,e=>{console.error(e);document.querySelector('#label').textContent='MODEL LOAD FAILED'});
-const clock=new THREE.Clock();
+function add(parent,geo,material,pos=[0,0,0],scale=null){const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function ball(parent,material,pos,scale){return add(parent,new THREE.SphereGeometry(1,32,24),material,pos,scale)}
+function rb(parent,material,pos,size,r=.08){return add(parent,new RoundedBoxGeometry(size[0],size[1],size[2],5,r),material,pos)}
+function cyl(parent,material,pos,r1,r2,h,axis='y'){const m=add(parent,new THREE.CylinderGeometry(r1,r2,h,32,1),material,pos);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;return m}
+
+// Compact vinyl torso with layered chest and waist armor.
+const torso=new THREE.Group();torso.position.y=1.18;hero.add(torso);
+rb(torso,red,[0,0,0],[.66,.72,.42],.16);
+rb(torso,redDark,[0,-.29,.015],[.57,.19,.435],.07);
+rb(torso,gold,[0,.31,.005],[.72,.16,.45],.065);
+for(const s of [-1,1]){
+ ball(torso,gold,[s*.34,.28,0],[.19,.19,.22]);
+ rb(torso,gold,[s*.235,-.23,.205],[.12,.12,.035],.035);
+ // Fine side armor panels
+ rb(torso,redDark,[s*.285,.02,.12],[.075,.3,.16],.03);
+}
+const reactor=new THREE.Group();reactor.position.set(0,.06,.226);torso.add(reactor);
+cyl(reactor,gold,[0,0,0],.19,.19,.055,'z');
+cyl(reactor,dark,[0,0,.034],.145,.145,.025,'z');
+cyl(reactor,glow,[0,0,.052],.112,.112,.018,'z');
+cyl(reactor,white,[0,0,.064],.045,.045,.012,'z');
+for(let i=0;i<8;i++){const a=i*Math.PI/4;ball(reactor,goldLight,[Math.cos(a)*.158,Math.sin(a)*.158,.055],[.018,.018,.012]);}
+// Neck and oversized helmet.
+cyl(hero,dark,[0,1.61,0],.18,.18,.19);
+const head=new THREE.Group();head.position.set(0,1.98,.015);hero.add(head);
+ball(head,red,[0,0,0],[.49,.53,.43]);
+rb(head,red,[0,.31,-.015],[.48,.13,.39],.07);
+const face=new THREE.Group();face.position.set(0,-.055,.365);head.add(face);
+rb(face,gold,[0,-.035,0],[.53,.49,.13],.095);
+rb(face,goldLight,[0,.175,.012],[.36,.09,.145],.035);
+for(const s of [-1,1]){
+ // Angular cheek guards and temple discs.
+ rb(face,gold,[s*.205,-.12,.018],[.12,.24,.14],.045);
+ cyl(head,gold,[s*.465,-.015,0],.115,.115,.07,'x');
+ rb(face,redDark,[s*.135,-.235,.04],[.12,.055,.035],.018);
+ // Narrow illuminated eye slits, inset into faceplate.
+ rb(face,glow,[s*.105,.045,.074],[.125,.035,.018],.012);
+}
+rb(face,dark,[0,-.19,.077],[.12,.045,.018],.012);
+rb(head,gold,[0,.385,.015],[.18,.065,.28],.035);
+for(const s of [-1,1]){rb(head,redDark,[s*.31,.27,-.04],[.12,.17,.2],.045);}
+
+// Shoulder joints and articulated arms.
+const arms=[];
+for(const s of [-1,1]){
+ const shoulder=new THREE.Group();shoulder.position.set(s*.47,1.43,0);hero.add(shoulder);arms.push({g:shoulder,s});
+ ball(shoulder,dark,[0,0,0],[.19,.2,.19]);
+ ball(shoulder,red,[s*.045,-.055,0],[.22,.23,.22]);
+ const upper=new THREE.Group();upper.position.set(s*.015,-.12,0);shoulder.add(upper);
+ ball(upper,red,[0,-.17,0],[.17,.27,.17]);
+ rb(upper,gold,[0,-.13,.13],[.19,.1,.055],.035);
+ const elbow=new THREE.Group();elbow.position.y=-.37;upper.add(elbow);ball(elbow,dark,[0,0,0],[.145,.14,.145]);
+ const fore=new THREE.Group();fore.position.y=-.12;elbow.add(fore);
+ ball(fore,red,[0,-.14,0],[.18,.25,.18]);
+ rb(fore,gold,[0,-.13,.15],[.19,.11,.055],.025);
+ rb(fore,redDark,[0,-.29,.025],[.17,.08,.17],.03);
+ const hand=new THREE.Group();hand.position.y=-.37;fore.add(hand);
+ ball(hand,gold,[0,-.015,.02],[.145,.13,.15]);
+ ball(hand,glow,[0,-.015,.155],[.075,.075,.018]);
+ arms[arms.length-1].upper=upper;arms[arms.length-1].elbow=elbow;arms[arms.length-1].fore=fore;arms[arms.length-1].hand=hand;
+}
+// Hips and two short, sturdy articulated legs.
+const hips=new THREE.Group();hips.position.y=.82;hero.add(hips);
+rb(hips,redDark,[0,0,0],[.54,.25,.37],.08);
+rb(hips,gold,[0,.105,.015],[.57,.075,.4],.03);
+const legs=[];
+for(const s of [-1,1]){
+ const leg=new THREE.Group();leg.position.set(s*.19,-.08,0);hips.add(leg);legs.push(leg);
+ ball(leg,red,[0,-.18,0],[.18,.25,.19]);
+ rb(leg,gold,[0,-.2,.13],[.17,.08,.045],.025);
+ const knee=new THREE.Group();knee.position.y=-.36;leg.add(knee);ball(knee,gold,[0,0,.01],[.15,.13,.16]);
+ ball(knee,red,[0,-.19,0],[.17,.23,.18]);
+ rb(knee,redDark,[0,-.22,.13],[.12,.18,.04],.025);
+ const boot=new THREE.Group();boot.position.set(0,-.38,.055);knee.add(boot);
+ ball(boot,red,[0,-.04,.045],[.19,.13,.26]);
+ rb(boot,gold,[0,.015,.18],[.19,.07,.055],.025);
+ cyl(boot,dark,[0,-.12,.05],.13,.13,.045);
+}
+// Back-mounted flight pack and small stabilizer fins.
+const pack=new THREE.Group();pack.position.set(0,1.27,-.255);hero.add(pack);
+rb(pack,dark,[0,0,0],[.42,.48,.2],.07);
+for(const s of [-1,1]){
+ rb(pack,gold,[s*.145,-.05,-.12],[.12,.3,.08],.035);
+ cyl(pack,glow,[s*.14,-.18,-.17],.075,.09,.12);
+ rb(pack,red,[s*.29,-.04,-.02],[.12,.28,.12],.035);
+}
+const floorGlow=new THREE.PointLight(0x4b9bff,.8,4);floorGlow.position.set(0,.45,-.6);scene.add(floorGlow);
+
+const clock=new THREE.Clock();let mode='idle';
+document.querySelector('#anim').addEventListener('change',e=>mode=e.target.value);
+function animate(t,dt){
+ const wave=Math.sin(t*2.3);
+ hero.position.y=.035+Math.sin(t*1.8)*.018;
+ hero.rotation.y=Math.sin(t*.55)*.035;
+ torso.rotation.z=mode==='walk'?Math.sin(t*5)*.035:Math.sin(t*1.8)*.012;
+ head.rotation.y=Math.sin(t*1.1)*.045;
+ arms.forEach(({g,s,upper,elbow,fore,hand})=>{
+  g.rotation.z=mode==='wave'&&s===1?-.55+Math.sin(t*5)*.12:mode==='flight'?s*.32:mode==='walk'?s*Math.sin(t*5)*.42:s*.08;
+  upper.rotation.x=mode==='flight'?-0.45:mode==='walk'?Math.sin(t*5)*.22:0;
+  elbow.rotation.z=mode==='wave'&&s===1?-.35:mode==='flight'?.2:0;
+  fore.rotation.x=mode==='flight'?-.4:0;
+  hand.rotation.x=mode==='wave'&&s===1?Math.sin(t*6)*.22:0;
+ });
+ legs.forEach((leg,i)=>{leg.rotation.x=mode==='walk'?Math.sin(t*5+i*Math.PI)*.36:mode==='flight'?-.25:0;});
+ pack.rotation.x=mode==='flight'?.12:0;
+}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
-renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.04);if(window.__mixer)window.__mixer.update(dt);controls.update();renderer.render(scene,camera)});
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.04);animate(clock.elapsedTime,dt);controls.update();renderer.render(scene,camera)});
 </script></body></html>
