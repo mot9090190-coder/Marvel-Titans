@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Titans — 3D Figure Lab</title><style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 35%,#27364d,#0b101a 72%);color:#f4f7ff;font:15px system-ui;overflow:hidden}.top{position:absolute;z-index:2;top:18px;left:22px}.top b{font-size:22px;letter-spacing:2px}.top small{display:block;color:#aebbd0;letter-spacing:3px}.hint{position:absolute;bottom:18px;left:22px;color:#aebbd0;font-size:13px}.panel{position:absolute;right:20px;top:20px;background:#111a29cc;border:1px solid #52647c66;border-radius:16px;padding:16px;width:190px;backdrop-filter:blur(12px)}button{width:100%;padding:11px;margin:5px 0;border:1px solid #63748d;background:#24364e;color:white;border-radius:10px;font-weight:600}button:active{transform:scale(.98)}.tag{color:#f3c96b;font-size:11px;letter-spacing:2px;margin:5px 0 12px}#stage{width:100vw;height:100vh;display:block} @media(max-width:600px){.panel{top:auto;bottom:48px;right:12px;width:145px;padding:10px}.top{top:12px;left:14px}.hint{bottom:10px;left:14px;font-size:11px}}
+</style></head><body><div class="top"><b>MARVEL TITANS</b><small>FIGURE LAB · 3D PREVIEW</small></div><div class="panel"><div class="tag">FIGURE 001 / HERO</div><b>CAPTAIN AMERICA</b><button id="spin">Автовращение: ВКЛ</button><button id="reset">Сбросить вид</button><button id="zoomIn">Приблизить</button><button id="zoomOut">Отдалить</button></div><div class="hint">Перетаскивай, чтобы вращать · колесо / жест — масштаб</div><canvas id="stage"></canvas>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#stage'),scene=new THREE.Scene();scene.background=new THREE.Color(0x101827);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,100);camera.position.set(0,2.25,8.8);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.add(new THREE.HemisphereLight(0xc9e3ff,0x182235,2));const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(4,7,5);key.castShadow=true;scene.add(key);const rim=new THREE.PointLight(0x3d83ff,30,12);rim.position.set(-4,3,-3);scene.add(rim);
+const mat=(c,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:.48,metalness:metal});
+const blue=mat(0x174b9b),red=mat(0xb32635),navy=mat(0x172b4c),skin=mat(0xf0bd91),white=mat(0xe8edf5),gold=mat(0xe4bd63,.35);
+const root=new THREE.Group();scene.add(root);
+function ball(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function box(parent,x,y,z,sx,sy,sz,m,r=.08){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,x,y,z,rt,rb,h,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,32),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+// boots and legs
+for(const x of [-.34,.34]){ball(root,x,.48,0,.23,.42,.24,blue);ball(root,x,.19,.12,.25,.16,.34,red);box(root,x,.08,.13,.32,.12,.4,navy)}
+// torso and belt
+ball(root,0,1.35,0,.63,.72,.38,blue);cyl(root,0,.91,0,.57,.57,.16,red);box(root,0,.92,.405,.19,.17,.045,gold,.02);
+// shoulders, arms, gloves
+for(const x of [-.77,.77]){ball(root,x,1.72,0,.28,.29,.28,red);ball(root,x*1.08,1.36,.02,.19,.43,.2,blue);ball(root,x*1.1,.99,.1,.2,.19,.2,red);}
+// chest star
+const star=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.22:.095,px=Math.cos(a)*r,py=Math.sin(a)*r;i?star.lineTo(px,py):star.moveTo(px,py)}star.closePath();const sg=new THREE.ShapeGeometry(star);const sm=new THREE.Mesh(sg,white);sm.position.set(0,1.48,.365);root.add(sm);
+// neck/head
+cyl(root,0,1.95,0,.19,.19,.24,skin);
+ball(root,0,2.53,0,.76,.72,.64,skin);
+// blue cowl cap around head
+ball(root,0,2.83,-.015,.77,.48,.66,blue);
+box(root,0,2.51,.57,.82,.27,.12,blue);
+for(const x of [-.28,.28]){ball(root,x,2.55,.605,.11,.14,.035,white)}
+// face eyes and brows
+for(const x of [-.25,.25]){ball(root,x,2.48,.62,.07,.09,.035,navy);ball(root,x,2.51,.65,.025,.03,.015,white)}
+ball(root,0,2.29,.62,.12,.055,.045,skin);ball(root,0,2.16,.61,.18,.045,.035,red);
+// A forehead mark
+const A=new THREE.Group();const am=mat(0xe6e9ef,.15);box(A,0,0,0,.055,.23,.035,am);box(A,-.065,-.07,0,.07,.05,.035,am);box(A,.065,-.07,0,.07,.05,.035,am);A.position.set(0,2.91,.48);root.add(A);
+// shield on left forearm, facing camera
+const shield=new THREE.Group();shield.position.set(-.96,1.32,.3);shield.rotation.z=-.18;root.add(shield);
+cyl(shield,0,0,0,.48,.48,.11,red).rotation.x=Math.PI/2;
+const ring=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.12,48),white);ring.rotation.x=Math.PI/2;ring.position.z=.035;shield.add(ring);
+const inner=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.13,48),blue);inner.rotation.x=Math.PI/2;inner.position.z=.07;shield.add(inner);
+const core=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.14,48),red);core.rotation.x=Math.PI/2;core.position.z=.1;shield.add(core);
+const ss=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.105:.045,px=Math.cos(a)*r,py=Math.sin(a)*r;i?ss.lineTo(px,py):ss.moveTo(px,py)}ss.closePath();const st=new THREE.Mesh(new THREE.ShapeGeometry(ss),white);st.position.z=.18;shield.add(st);
+// display plinth
+const pl=cyl(scene,0,-.13,0,1.35,1.35,.22,mat(0x273b58,.45));pl.receiveShadow=true;
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat(0x111b2b));floor.rotation.x=-Math.PI/2;floor.position.y=-.25;floor.receiveShadow=true;scene.add(floor);
+let auto=true,drag=false,px=0,py=0,zoom=8.8;canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointermove',e=>{if(!drag)return;root.rotation.y+=(e.clientX-px)*.009;root.rotation.x+=(e.clientY-py)*.004;root.rotation.x=Math.max(-.3,Math.min(.3,root.rotation.x));px=e.clientX;py=e.clientY});canvas.addEventListener('wheel',e=>{zoom=Math.max(5,Math.min(13,zoom+e.deltaY*.008));camera.position.z=zoom});
+document.querySelector('#spin').onclick=()=>{auto=!auto;document.querySelector('#spin').textContent='Автовращение: '+(auto?'ВКЛ':'ВЫКЛ')};document.querySelector('#reset').onclick=()=>{root.rotation.set(0,0,0);zoom=8.8;camera.position.set(0,2.25,zoom)};document.querySelector('#zoomIn').onclick=()=>{zoom=Math.max(5,zoom-.7);camera.position.z=zoom};document.querySelector('#zoomOut').onclick=()=>{zoom=Math.min(13,zoom+.7);camera.position.z=zoom};
+function animate(){requestAnimationFrame(animate);if(auto&&!drag)root.rotation.y+=.004;renderer.render(scene,camera)}animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
