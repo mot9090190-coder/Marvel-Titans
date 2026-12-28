@@ -134,17 +134,17 @@ const controls=new OrbitControls(camera,renderer.domElement);controls.target.set
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 const animSelect=document.querySelector('#anim');let activeAnim='idle';animSelect.addEventListener('change',()=>activeAnim=animSelect.value);
 const clock=new THREE.Clock();let animTime=0,actionStart=0,actionName='idle';
-const backPos=new THREE.Vector3(0,1.52,-.78);
-const handPos=new THREE.Vector3(-.70,1.30,.62);
-const guardPos=new THREE.Vector3(-.72,1.22,.58);
-const backRot=new THREE.Euler(0,Math.PI,0),handRot=new THREE.Euler(0,0,-.12),guardRot=new THREE.Euler(-.08,0,-.08);
+const backPos=new THREE.Vector3(0,2.02,-.58);
+const handPos=new THREE.Vector3(-.70,1.36,.58);
+const guardPos=new THREE.Vector3(-.70,1.36,.58);
+const backRot=new THREE.Euler(0,Math.PI,0),handRot=new THREE.Euler(0,0,0),guardRot=new THREE.Euler(0,0,0);
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 function mix(a,b,t){return a+(b-a)*t}
 function ease(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 function smoothStep(a,b,p){return ease((p-a)/(b-a))}
 function vecMix(a,b,t){return V(mix(a.x,b.x,t),mix(a.y,b.y,t),mix(a.z,b.z,t))}
 function poseShield(pos,rot){if(shield.parent!==group)group.attach(shield);shield.position.copy(pos);shield.rotation.set(rot.x,rot.y,rot.z)}
-function holdShieldOnHand(pivot){const worldPos=pivot.localToWorld(V(0,-.78,.46));const localPos=group.worldToLocal(worldPos.clone());const worldQ=pivot.getWorldQuaternion(new THREE.Quaternion());const groupQ=group.getWorldQuaternion(new THREE.Quaternion()).invert();if(shield.parent!==group)group.attach(shield);shield.position.copy(localPos);shield.quaternion.copy(groupQ.multiply(worldQ));}
+function holdShieldOnHand(pivot){if(shield.parent!==pivot){shield.removeFromParent();pivot.add(shield);}shield.position.set(0,-.76,.235);shield.rotation.set(0,0,0);shield.scale.set(.68,.68,.68);}
 function shieldPath(points,p,spin=0,face=0){
  const scaled=Math.max(0,Math.min(.999999,p))*(points.length-1),i=Math.floor(scaled),q=ease(scaled-i);
  const pos=vecMix(points[i],points[i+1],q);
@@ -152,7 +152,7 @@ function shieldPath(points,p,spin=0,face=0){
 }
 function resetPose(t){
  const sway=Math.sin(t*1.05),breath=Math.sin(t*2.05),weight=Math.sin(t*.72);
- group.rotation.set(-.035+Math.sin(t*.55)*.004,.82+Math.sin(t*.42)*.008,Math.sin(t*.72)*.004);
+ group.rotation.set(-.055+Math.sin(t*.55)*.003,.48+Math.sin(t*.42)*.005,Math.sin(t*.72)*.003);
  group.position.set(0,.012+breath*.018,0);
  group.scale.set(1,1+breath*.004,1);
  headPivot.rotation.set(.025+Math.sin(t*.72)*.009,Math.sin(t*.48)*.015,-.018+Math.sin(t*.61)*.006);
@@ -161,16 +161,16 @@ function resetPose(t){
  armPivots[1].rotation.set(.30-Math.sin(t*.72)*.010,0,.24);
  legPivots[0].rotation.set(-.035+weight*.018,0,-.018+weight*.012);
  legPivots[1].rotation.set(-.035-weight*.018,0,.018-weight*.012);
- poseShield(V(backPos.x,backPos.y+breath*.012,backPos.z),new THREE.Euler(backRot.x,backRot.y+Math.sin(t*.5)*.012,backRot.z));
+ if(shield.parent!==group){shield.removeFromParent();group.add(shield);shield.scale.set(.68,.68,.68);}poseShield(V(backPos.x,backPos.y+breath*.012,backPos.z),new THREE.Euler(backRot.x,backRot.y+Math.sin(t*.5)*.012,backRot.z));
 }
 function runAction(name,p){
  const a=armPivots[0],b=armPivots[1];
  group.rotation.set(0,.34,0);group.position.set(0,0,0);group.scale.set(1,1,1);headPivot.rotation.set(0,0,0);
  legPivots[0].rotation.set(0,0,0);legPivots[1].rotation.set(0,0,0);
  // Exact keyed poses: no idle sway or random arm movement during an attack.
- a.rotation.set(-.42,0,-.10);b.rotation.set(.30,0,.24);
- const draw=[backPos,V(-.82,1.58,-.66),V(-.78,1.28,-.05),handPos];
- const holster=[handPos,V(-.78,1.28,-.05),V(-.82,1.58,-.66),backPos];
+ a.rotation.set(-.92,0,-.10);b.rotation.set(-.30,0,.28);
+ const draw=[backPos,V(-.72,1.92,-.72),V(-.84,1.60,-.08),handPos];
+ const holster=[handPos,V(-.84,1.60,-.08),V(-.72,1.92,-.72),backPos];
  if(name==='attack1'){
   if(p<.20){
    const q=p/.20;shieldPath(draw,q,0,Math.PI*(1-q));
@@ -188,12 +188,12 @@ function runAction(name,p){
   }else if(p<.66){
    const q=ease((p-.48)/.18);
    // The strike travels across the space in FRONT of the torso (z=1.20), never through the body.
-   poseShield(V(mix(-1.08,1.22,q),1.43+Math.sin(q*Math.PI)*.10,1.22),new THREE.Euler(-.08,0,mix(-.12,-1.35,q)));
+   holdShieldOnHand(a);
    group.position.z=.16;group.rotation.y=mix(.18,-.30,q);
    legPivots[0].rotation.x=mix(-.22,.12,q);legPivots[1].rotation.x=mix(.10,-.12,q);
    a.rotation.set(mix(-1.05,.18,q),0,mix(-.28,.12,q));b.rotation.set(mix(.58,.72,q),0,.42);
   }else if(p<.76){
-   const q=ease((p-.66)/.10);poseShield(V(1.22,1.43,1.22),new THREE.Euler(-.08,0,-1.35));
+   const q=ease((p-.66)/.10);holdShieldOnHand(a);
    group.position.z=.16;group.rotation.y=-.30;
    legPivots[0].rotation.x=.12;legPivots[1].rotation.x=-.12;a.rotation.set(.18,0,.12);b.rotation.set(.72,0,.42);
   }else if(p<.90){
@@ -241,15 +241,15 @@ function runAction(name,p){
    const q=p/.22;shieldPath(draw,q);a.rotation.set(mix(-.42,-.90,ease(q)),0,-.25);b.rotation.set(.52,0,.40);
   }else if(p<.38){
    const q=ease((p-.22)/.16);
-   poseShield(vecMix(handPos,guardPos,q),new THREE.Euler(mix(-.12,guardRot.x,q),0,mix(-.12,guardRot.z,q)));
+   holdShieldOnHand(a);
    a.rotation.set(mix(-.90,-1.18,q),0,-.30);b.rotation.set(.62,0,.44);
    legPivots[0].rotation.x=-.12*q;legPivots[1].rotation.x=.04*q;group.position.z=.06*q;
   }else if(p<.72){
-   poseShield(guardPos,guardRot);a.rotation.set(-1.18,0,-.30);b.rotation.set(.62,0,.44);
+   holdShieldOnHand(a);a.rotation.set(-1.18,0,-.30);b.rotation.set(.62,0,.44);
    legPivots[0].rotation.x=-.12;legPivots[1].rotation.x=.04;group.position.z=.06;
   }else if(p<.84){
    const q=ease((p-.72)/.12);
-   poseShield(vecMix(guardPos,handPos,q),new THREE.Euler(mix(guardRot.x,-.12,q),0,mix(guardRot.z,-.12,q)));
+   holdShieldOnHand(a);
    a.rotation.set(mix(-1.18,-.90,q),0,-.25);b.rotation.set(.52,0,.40);
    legPivots[0].rotation.x=mix(-.12,0,q);legPivots[1].rotation.x=mix(.04,0,q);group.position.z=mix(.06,0,q);
   }else{
