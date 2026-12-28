@@ -41,7 +41,7 @@ for(const s of [-1,1]){
 {
  const positions=[],indices=[];
  const nx=168,ny=128;
- const theta0=-1.51,theta1=1.51,phi0=-1.27,phi1=1.43;
+ const theta0=-1.68,theta1=1.68,phi0=-1.48,phi1=1.48;
  const point=(u,v)=>{
    const th=theta0+(theta1-theta0)*u, ph=phi0+(phi1-phi0)*v;
    const x=1.025*Math.sin(th)*Math.cos(ph);
@@ -79,17 +79,17 @@ for(const s of [-1,1]){
 }
 // Black vinyl eyes remain centered in the two open eye sockets; mouth opening exposes the face.
 // A small sculpted mouth sits inside the exposed opening instead of leaving a blank skin patch.
-sphere(head,[0,-.345,.565],[.105,.034,.018],mat(0x713f3c),32);
-sphere(head,[0,-.382,.558],[.075,.012,.012],mat(0xd18e7e),32);
+sphere(head,[0,-.345,.625],[.105,.034,.018],mat(0x713f3c),32);
+sphere(head,[0,-.382,.618],[.075,.012,.012],mat(0xd18e7e),32);
 // Cleaner compact chest silhouette: one torso volume, no stacked shoulder
 // bulge and no round red belly medallion.
 const body=new THREE.Group();hero.add(body);body.position.y=1.42;
 sphere(body,[0,.47,0],[.66,.68,.45],blue,56);
-sphere(body,[0,.06,0],[.61,.23,.42],navy,48);
+// Removed the overlapping lower torso shell: it created a visible belly seam.
 // Smaller, shallow chest star sits directly on the chest surface.
 star(body,[0,.53,.443],.39,.018);
 for(let i=0;i<3;i++)box(body,[.12,.20-i*.12,.426],[.48,.045,.025],i===1?red:white);
-box(body,[0,-.03,.43],[.72,.12,.07],gold);
+// No raised belt slab across the abdomen; keep the suit front clean and continuous.
 // A compact hip section bridges the torso hem into both thighs, preventing a floating-leg silhouette.
 sphere(hero,[0,1.235,0],[.55,.19,.345],navy,48);
 // Two connected toy legs with readable thigh / knee / shin / boot silhouettes.
