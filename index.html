@@ -90,19 +90,26 @@ sphere(body,[0,.06,0],[.61,.23,.42],navy,48);
 star(body,[0,.53,.443],.39,.018);
 for(let i=0;i<3;i++)box(body,[.12,.20-i*.12,.426],[.48,.045,.025],i===1?red:white);
 box(body,[0,-.03,.43],[.72,.12,.07],gold);
-// Two fully connected short toy legs: visible thighs, knees, shins and boots.
+// Two connected toy legs with readable thigh / knee / shin / boot silhouettes.
 const legs=[];
-for(const s of [-1,1]){
- const leg=new THREE.Group();hero.add(leg);leg.position.set(s*.30,1.12,0);legs.push(leg);
- // Upper legs overlap the torso hem so there is no floating gap.
- sphere(leg,[0,-.17,0],[.245,.34,.245],blue,48);
- // Knee joint and a distinct lower-leg segment.
- sphere(leg,[0,-.43,.015],[.205,.205,.215],blueHi,40);
- link(leg,[0,-.48,.015],[0,-.83,.055],.155,blue,.145);
- // Broad ankle cuff and sculpted boot, both clearly below the torso.
- tor(leg,[0,-.78,.055],.158,.035,red,Math.PI/2);
- sphere(leg,[0,-.91,.16],[.255,.17,.36],navy,48);
- box(leg,[0,-1.035,.17],[.49,.085,.60],black);
+for(const side of [-1,1]){
+ const leg=new THREE.Group();hero.add(leg);leg.position.set(side*.30,1.12,0);legs.push(leg);
+ // Upper thigh tucks under the torso hem; the outer contour stays visible.
+ sphere(leg,[0,-.17,-.005],[.255,.355,.255],blue,48);
+ // Knee is a separate rounded joint, not a boot-like lump.
+ sphere(leg,[0,-.445,.025],[.205,.205,.215],blueHi,40);
+ // Long enough shin to read as a real lower leg.
+ link(leg,[0,-.49,.025],[0,-.825,.055],.158,blue,.145);
+ // Red cuff marks the transition from shin to boot.
+ tor(leg,[0,-.79,.06],.16,.032,red,Math.PI/2);
+ // Boot shaft and forward toe are separate volumes, both attached to the shin.
+ sphere(leg,[0,-.90,.045],[.205,.19,.235],navy,44);
+ sphere(leg,[0,-.955,.205],[.255,.155,.315],navy,48);
+ // Rounded toe cap highlight and a thin sole; no oversized rectangular foot.
+ sphere(leg,[0,-.91,.435],[.155,.075,.075],blueHi,32);
+ const sole=add(new THREE.CylinderGeometry(.245,.255,.075,48),black,leg);
+ sole.position.set(0,-1.045,.18);
+ // Sole sits just above the display surface and remains visible from the front.
 }
 // Stubby segmented arms with large rounded gloves.
 const arms=[];
@@ -137,7 +144,7 @@ const controls=new OrbitControls(camera,renderer.domElement);controls.target.set
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 let mode='idle',started=0,elapsed=0;const clock=new THREE.Clock(),select=document.querySelector('#anim');
-function idle(t){hero.rotation.set(-.04,.42+Math.sin(t*.65)*.018,.015);hero.position.y=.018+Math.sin(t*2)*.012;head.rotation.set(.015+Math.sin(t)*.01,Math.sin(t*.6)*.02,-.025);arms[0].shoulder.rotation.set(-.42,.04,-.32);arms[0].fore.rotation.set(-.18,0,-.08);arms[1].shoulder.rotation.set(.25,-.08,.38);arms[1].fore.rotation.set(-.42,0,.08);legs[0].rotation.z=-.06;legs[1].rotation.z=.06;attachBack()}
+function idle(t){hero.rotation.set(-.04,.42+Math.sin(t*.65)*.018,.015);hero.position.y=.018+Math.sin(t*2)*.012;head.rotation.set(.015+Math.sin(t)*.01,Math.sin(t*.6)*.02,-.025);arms[0].shoulder.rotation.set(-.42,.04,-.32);arms[0].fore.rotation.set(-.18,0,-.08);arms[1].shoulder.rotation.set(.25,-.08,.38);arms[1].fore.rotation.set(-.42,0,.08);legs[0].rotation.z=-.045+Math.sin(t*1.2)*.012;legs[1].rotation.z=.045-Math.sin(t*1.2)*.012;legs[0].rotation.x=Math.sin(t*.8)*.012;legs[1].rotation.x=-Math.sin(t*.8)*.012;attachBack()}
 function draw(q){const t=ease(q);shieldAt(mix(back.x,-.69,t),mix(back.y,1.64,t),mix(back.z,.62,t),mix(Math.PI,0,t));arms[0].shoulder.rotation.set(mix(-.42,-.86,t),0,mix(-.32,-.46,t));arms[0].fore.rotation.set(-.18,0,-.05)}
 function action(p){
  hero.position.y=0;head.rotation.set(0,0,0);
