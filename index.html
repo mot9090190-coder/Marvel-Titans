@@ -25,6 +25,11 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.s
 const clay=new THREE.MeshStandardMaterial({color:0xcccccc,roughness:.75,metalness:.05});
 const darkClay=new THREE.MeshStandardMaterial({color:0x777777,roughness:.82,metalness:.02});
 const midClay=new THREE.MeshStandardMaterial({color:0xa5a5a5,roughness:.78,metalness:.03});
+const white=new THREE.MeshStandardMaterial({color:0xf1f3f5,roughness:.62,metalness:.02});
+const red=new THREE.MeshStandardMaterial({color:0xb92732,roughness:.68,metalness:.03});
+const gold=new THREE.MeshStandardMaterial({color:0xc99a36,roughness:.55,metalness:.25});
+const skin=new THREE.MeshStandardMaterial({color:0xd6a078,roughness:.82,metalness:0});
+const armPivots=[];
 const group=new THREE.Group(); scene.add(group);
 const smooth=(g)=>{g.computeVertexNormals();return g};
 function mesh(geo,mat=clay,parent=group){const m=new THREE.Mesh(smooth(geo),mat);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
