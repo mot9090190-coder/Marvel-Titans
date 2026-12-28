@@ -1,135 +1,81 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Deadpool — Vinyl Figure</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Deadpool — Rigged Suit</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#424a58 0%,#202630 55%,#101319 100%);color:#f5f6f8;font-family:system-ui,sans-serif}#view{position:fixed;inset:0}#label{position:fixed;top:14px;left:14px;padding:9px 12px;border:1px solid #ffffff35;border-radius:12px;background:#111722c9;font-size:11px;letter-spacing:.12em;font-weight:700}#anim{position:fixed;right:12px;top:12px;background:#202b3b;color:#fff;border:1px solid #ffffff55;border-radius:10px;padding:10px;font:14px system-ui}#hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;color:#d0d7e2;font-size:12px;pointer-events:none}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js"}}</script></head>
-<body><div id="view"></div><div id="label">MARVEL · DEADPOOL · VINYL FIGURE</div><select id="anim"><option value="idle">Фирменная стойка</option><option value="pose">Дерзкая поза</option><option value="wave">Приветствие</option></select><div id="hint">Проведи пальцем — вращение · Щипок — масштаб</div>
+<body><div id="view"></div><div id="label">MARVEL · DEADPOOL · FULL SUIT</div><select id="anim"><option value="idle-subtle">Фирменная стойка</option><option value="greeting">Приветствие</option><option value="sword-regular-combo">Движение с катаной</option></select><div id="hint">Проведи пальцем — вращение · Щипок — масштаб</div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js';
+import * as THREE from 'three';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/controls/OrbitControls.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/loaders/GLTFLoader.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x171e29);
-const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,100);camera.position.set(5.2,3.7,8.8);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.90;document.querySelector('#view').appendChild(renderer.domElement);
-const mat=(c,r=.48,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const blue=mat(0x174b91),blueHi=mat(0x2869b2),navy=mat(0x102b50),red=mat(0xb51f2b,.38),redHi=mat(0xd52d39,.38),white=mat(0xf4f1eb),skin=mat(0xe6b998),black=mat(0x17191e,.34),steel=mat(0x77818e,.4,.3),gold=mat(0xb99b57,.42);
+const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,100);camera.position.set(3.8,2.45,5.8);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;document.querySelector('#view').appendChild(renderer.domElement);
+const mat=(c,r=.42,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+scene.add(new THREE.HemisphereLight(0xdce7fa,0x252b35,1.05));
+const key=new THREE.DirectionalLight(0xfff0dc,1.65);key.position.set(-3,6,5);scene.add(key);
+const rim=new THREE.DirectionalLight(0x8cbcff,.8);rim.position.set(4,3,-4);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(2.2,80),mat(0x252d3a,.88));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;scene.add(floor);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.12,0);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=2.7;controls.maxDistance=9;controls.maxPolarAngle=Math.PI*.49;
+const red=new THREE.Color(0xb80f20),red2=new THREE.Color(0x8d0b18),black=new THREE.Color(0x15171c),white=new THREE.Color(0xf5f1e9),darkRed=new THREE.Color(0x650811);
 const hero=new THREE.Group();scene.add(hero);
-const add=(g,m,p=hero)=>{const o=new THREE.Mesh(g,m);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
-const sphere=(p,pos,sc,m,seg=48)=>{const o=add(new THREE.SphereGeometry(1,seg,32),m,p);o.position.set(...pos);o.scale.set(...sc);return o};
-const rounded=(p,pos,sc,m,rad=.12)=>{const o=sphere(p,pos,sc,m);return o};
-const box=(p,pos,sc,m)=>{const o=add(new THREE.BoxGeometry(...sc),m,p);o.position.set(...pos);return o};
-const cyl=(p,pos,rt,rb,h,m,n=48)=>{const o=add(new THREE.CylinderGeometry(rt,rb,h,n),m,p);o.position.set(...pos);return o};
-const link=(p,a,b,r,m,r2=r)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A);const o=add(new THREE.CylinderGeometry(r,r2,v.length(),32),m,p);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o};
-const tor=(p,pos,r,t,m,rx=0)=>{const o=add(new THREE.TorusGeometry(r,t,16,72),m,p);o.position.set(...pos);o.rotation.x=rx;return o};
-const starShape=new THREE.Shape();starShape.moveTo(0,.5);for(let i=1;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.5:.22;starShape.lineTo(Math.cos(a)*r,Math.sin(a)*r)}starShape.closePath();
-function star(p,pos,size,depth=.065){const o=add(new THREE.ExtrudeGeometry(starShape,{depth,bevelEnabled:true,bevelSize:.018,bevelThickness:.018,bevelSegments:3}),white,p);o.position.set(...pos);o.scale.setScalar(size);return o}
-// Round collectible display base.
-// Lower, thinner display plinth so both legs and boots remain fully visible.
-cyl(hero,[0,-.015,0],.82,.82,.10,navy,64);tor(hero,[0,.04,0],.75,.018,steel);
-// Deadpool's full red cowl, black eye patches and expressive white lenses.
-const head=new THREE.Group();hero.add(head);head.position.set(0,2.26,0);head.scale.set(.77,.77,.77);
-sphere(head,[0,.38,0],[1.02,.96,.84],redHi,64);
-// Classic Deadpool mask: red cowl with compact black eye surrounds and narrow, level white lenses.
-for(const side of [-1,1]){
- sphere(head,[side*.39,.32,.775],[.255,.34,.085],black,48);
- sphere(head,[side*.39,.33,.856],[.112,.17,.035],white,48);
+function addKatana(x,lean){
+ const rig=new THREE.Group();rig.position.set(x,.88,-.245);rig.rotation.z=lean;rig.rotation.x=-.10;hero.add(rig);
+ const sheath=new THREE.Mesh(new THREE.CylinderGeometry(.027,.035,.78,16),mat(0x15171c,.3));sheath.position.y=.06;rig.add(sheath);
+ const cap=new THREE.Mesh(new THREE.ConeGeometry(.028,.09,16),mat(0x777f8c,.28,.45));cap.position.y=-.375;rig.add(cap);
+ const blade=new THREE.Mesh(new THREE.CylinderGeometry(.012,.022,.70,12),mat(0xaeb8c5,.24,.7));blade.position.y=.46;rig.add(blade);
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(.022,.12,12),mat(0xdce3eb,.2,.75));tip.position.y=.87;rig.add(tip);
+ const grip=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.28,16),mat(0x17191e,.35));grip.position.y=-.47;rig.add(grip);
+ for(let i=0;i<4;i++){const band=new THREE.Mesh(new THREE.TorusGeometry(.026,.006,8,24),mat(0xb51c2a));band.rotation.x=Math.PI/2;band.position.y=-.56+i*.065;rig.add(band)}
+ const guard=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,.055),mat(0x8c929b,.28,.65));guard.position.y=-.32;rig.add(guard);
 }
-// Chibi proportions: oversized head, compact rounded torso and short limbs.
-const body=new THREE.Group();hero.add(body);body.position.y=1.30;body.scale.set(1.02,.70,1.02);
-// Smooth compact chibi torso: one soft suit shape, deliberately no visible muscles or abs.
-{
- const profile=[[-.22,.34,.27],[-.16,.40,.32],[-.04,.49,.37],[.15,.57,.415],[.37,.60,.435],[.58,.55,.40],[.76,.43,.33],[.84,.30,.25]];
- const radial=96,verts=[],indices=[];
- for(let j=0;j<profile.length;j++){const [y,rx,rz]=profile[j];for(let i=0;i<=radial;i++){const a=i/radial*Math.PI*2;verts.push(Math.cos(a)*rx,y,Math.sin(a)*rz)}}
- for(let j=0;j<profile.length-1;j++)for(let i=0;i<radial;i++){const a=j*(radial+1)+i,b=a+1,c=(j+1)*(radial+1)+i,d=c+1;indices.push(a,c,b,b,c,d)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();add(g,red,body);
-}
-// Harness straps and shoulder armor.
-for(const side of [-1,1]){
- const strap=box(body,[side*.34,.53,.435],[.115,.93,.055],black);strap.rotation.z=side*-.30;
- sphere(body,[side*.47,.91,.02],[.20,.20,.22],black,40);
-}
-// Thin utility belt at the waist; no bulky black hip/abdomen piece.
-tor(hero,[0,1.17,0],.435,.027,black,Math.PI/2);
-box(hero,[0,1.17,.435],[.16,.105,.045],steel);
-// Anatomically shaped legs with smooth thigh-to-knee-to-calf transitions.
-const legs=[];
-for(const side of [-1,1]){
- const leg=new THREE.Group();hero.add(leg);leg.position.set(side*.27,.91,0);leg.scale.set(1.10,.94,1.08);legs.push(leg);
- const profile=[new THREE.Vector2(0,-.91),new THREE.Vector2(.105,-.91),new THREE.Vector2(.125,-.83),new THREE.Vector2(.135,-.72),new THREE.Vector2(.155,-.59),new THREE.Vector2(.17,-.48),new THREE.Vector2(.19,-.34),new THREE.Vector2(.215,-.17),new THREE.Vector2(.22,-.04),new THREE.Vector2(.205,.09),new THREE.Vector2(.16,.20),new THREE.Vector2(.11,.27),new THREE.Vector2(0,.28)];
- add(new THREE.LatheGeometry(profile,64),red,leg);
- // High-top sneaker: ankle collar, compact toe, and a thin sole; attached to the lower leg.
- sphere(leg,[0,-.77,.105],[.145,.22,.145],black,48);
- sphere(leg,[0,-.91,.205],[.17,.105,.22],black,48);
- sphere(leg,[0,-.985,.19],[.174,.035,.215],steel,40);
- // Small red tongue and two subtle lace bars make it read as a sneaker, not a slipper.
- box(leg,[0,-.84,.235],[.075,.105,.018],redHi);
- for(let k=0;k<2;k++){
-  const lace=box(leg,[0,-.865+k*.045,.257],[.105,.012,.012],white);
+addKatana(.19,.17);addKatana(.28,-.13);
+const loader=new GLTFLoader();
+loader.load('https://raw.githubusercontent.com/mot9090190-coder/Marvel-Titans/main/assets/captain-america-rig-base.glb',gltf=>{
+ const source=gltf.scene;hero.add(source);
+ let base=null;
+ source.traverse(o=>{if(o.isSkinnedMesh)base=o});
+ if(!base){document.querySelector('#label').textContent='MODEL LOAD ERROR';return}
+ // Hide the original bare body; use its exact weighted mesh as the fitted suit shell.
+ base.visible=false;
+ const geo=base.geometry.clone();
+ const pos=geo.attributes.position,normal=geo.attributes.normal;
+ const colors=new Float32Array(pos.count*3);
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),ax=Math.abs(x);
+  let c=red;
+  // Reinforced black gloves and fitted boots.
+  if((y<.265&&ax>.115)||(y<.13))c=black;
+  // Dark red side panels and black belt, kept on the surface of the original mesh.
+  if(y>.38&&y<.47&&Math.abs(z)<.24)c=black;
+  if(y>.49&&y<.91&&ax>.19&&z<.08)c=red2;
+  // Classic black Deadpool eye-mask area on the cowl.
+  if(y>1.045&&z>.095&&ax>.045)c=black;
+  // White angular eye lenses, left and right of the center line.
+  if(y>1.105&&y<1.17&&z>.19&&ax>.045&&ax<.145)c=white;
+  colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;
+  // Tiny normal offset prevents z-fighting while preserving the skeleton's exact silhouette.
+  pos.setXYZ(i,pos.getX(i)+normal.getX(i)*.004,pos.getY(i)+normal.getY(i)*.004,pos.getZ(i)+normal.getZ(i)*.004);
  }
-}
-// Compact segmented arms: red upper sleeves, black gauntlets and gloves.
-const arms=[];
-for(const side of [-1,1]){
- const shoulder=new THREE.Group();hero.add(shoulder);shoulder.position.set(side*.57,1.76,0);shoulder.scale.setScalar(.70);
- sphere(shoulder,[0,0,0],[.27,.27,.29],black,40);
- link(shoulder,[0,-.04,0],[side*.04,-.34,.07],.19,red,.17);
- const fore=new THREE.Group();shoulder.add(fore);fore.position.set(side*.04,-.36,.07);
- link(fore,[0,0,0],[side*.02,-.25,.11],.145,black,.13);
- // Restore a visible gloved hand at the end of each forearm.
- sphere(fore,[side*.02,-.31,.15],[.145,.16,.14],black,40);
- sphere(fore,[side*.105,-.30,.20],[.065,.105,.075],black,32);
- for(let f=0;f<3;f++)sphere(fore,[side*(.00+f*.045),-.405,.205],[.035,.075,.045],black,24);
- arms.push({shoulder,fore});
-}
-// Two detailed crossed katanas on the upper back; hilts stay below the head.
-function makeKatana(side){
- const sword=new THREE.Group();hero.add(sword);
- sword.position.set(side*.27,.98,-.39);sword.scale.setScalar(.72);sword.rotation.z=side*.42;sword.rotation.x=.10;
- const bladeShape=new THREE.Shape();
- bladeShape.moveTo(-.045,-.02);bladeShape.quadraticCurveTo(-.025,-.55,.005,-1.23);
- bladeShape.lineTo(.065,-1.24);bladeShape.quadraticCurveTo(.045,-.55,.045,-.02);bladeShape.closePath();
- add(new THREE.ExtrudeGeometry(bladeShape,{depth:.035,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),steel,sword).position.z=.015;
- const edgeShape=new THREE.Shape();edgeShape.moveTo(.046,-.04);edgeShape.quadraticCurveTo(.047,-.58,.064,-1.22);edgeShape.lineTo(.076,-1.22);edgeShape.quadraticCurveTo(.06,-.58,.058,-.04);edgeShape.closePath();
- add(new THREE.ExtrudeGeometry(edgeShape,{depth:.012,bevelEnabled:false}),white,sword).position.z=.055;
- const guard=add(new THREE.TorusGeometry(.115,.025,12,40),black,sword);guard.position.set(0,-.035,.035);guard.scale.set(1,.72,1);
- cyl(sword,[0,.27,.02],.052,.052,.50,black,24);
- for(let k=0;k<5;k++)tor(sword,[0,.08+k*.085,.05],.052,.009,redHi,Math.PI/2);
- sphere(sword,[0,.535,.02],[.065,.055,.065],steel,24);
- cyl(sword,[0,-.65,-.055],.067,.075,1.18,black,32);
- tor(sword,[0,-.08,-.045],.075,.018,steel,Math.PI/2);
-}
-makeKatana(-1);makeKatana(1);
-// Soft studio stage.
-const floor=add(new THREE.PlaneGeometry(100,100),mat(0x252d3a,.9),scene);floor.rotation.x=-Math.PI/2;floor.position.y=-.01;
-scene.add(new THREE.HemisphereLight(0xcbd8ec,0x303846,.82));
-const key=new THREE.DirectionalLight(0xfff3df,1.45);key.position.set(-4,7,6);scene.add(key);
-const rim=new THREE.DirectionalLight(0x80baff,.58);rim.position.set(5,4,-4);scene.add(rim);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2.12,0);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=4.3;controls.maxDistance=13;controls.maxPolarAngle=Math.PI*.49;
+ geo.setAttribute('color',new THREE.BufferAttribute(colors,3));geo.computeVertexNormals();
+ const suitMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.02,side:THREE.DoubleSide});
+ const suit=new THREE.SkinnedMesh(geo,suitMat);suit.bind(base.skeleton,base.bindMatrix);suit.bindMode=base.bindMode;suit.frustumCulled=false;suit.castShadow=true;suit.receiveShadow=true;
+ base.parent.add(suit);
+ // Small raised chest harness and belt buckle follow the same body scale.
+ const details=new THREE.Group();hero.add(details);
+ const belt=new THREE.Mesh(new THREE.BoxGeometry(.18,.075,.025),mat(0x777e87,.32,.5));belt.position.set(0,.43,.285);details.add(belt);
+ const buckle=new THREE.Mesh(new THREE.BoxGeometry(.075,.075,.03),mat(0xb9a06b,.3,.55));buckle.position.set(0,.43,.306);details.add(buckle);
+ // Two compact sword straps sit behind the shoulder blades, not through the pelvis.
+ for(const s of [-1,1]){const strap=new THREE.Mesh(new THREE.BoxGeometry(.045,.47,.025),mat(0x17191c));strap.position.set(s*.12,.84,-.245);strap.rotation.z=s*.20;details.add(strap)}
+ const mixer=new THREE.AnimationMixer(source);
+ const clips=gltf.animations||[];
+ const actions={};for(const clip of clips)actions[clip.name]=mixer.clipAction(clip);
+ const select=document.querySelector('#anim');let active=null;
+ function play(name){if(active)active.fadeOut(.18);active=actions[name];if(active){active.reset().fadeIn(.18).play()}}
+ play(select.value);select.addEventListener('change',()=>play(select.value));
+ window.__mixer=mixer;
+},undefined,e=>{console.error(e);document.querySelector('#label').textContent='MODEL LOAD FAILED'});
+const clock=new THREE.Clock();
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
-const V=(x,y,z)=>new THREE.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)};
-let mode='idle',started=0,elapsed=0;const clock=new THREE.Clock(),select=document.querySelector('#anim');
-function idle(t){
- hero.rotation.set(-.035,.38+Math.sin(t*.65)*.018,.015);hero.position.y=.018+Math.sin(t*2)*.012;
- body.rotation.set(0,0,0);head.rotation.set(.015+Math.sin(t)*.01,Math.sin(t*.6)*.02,-.025);
- arms[0].shoulder.rotation.set(-.42,.04,-.32);arms[0].fore.rotation.set(-.18,0,-.08);
- arms[1].shoulder.rotation.set(.25,-.08,.38);arms[1].fore.rotation.set(-.42,0,.08);
- legs[0].rotation.z=-.045+Math.sin(t*1.2)*.012;legs[1].rotation.z=.045-Math.sin(t*1.2)*.012;
- legs[0].position.z=0;legs[1].position.z=0;
-}
-function action(p){
- const q=ease(p);hero.position.y=.01;body.rotation.z=.035*Math.sin(Math.PI*p);head.rotation.z=-.02*Math.sin(Math.PI*p);
- legs[0].rotation.z=-.045-.06*Math.sin(Math.PI*p);legs[1].rotation.z=.045+.03*Math.sin(Math.PI*p);
- if(mode==='wave'){
-  arms[1].shoulder.rotation.set(mix(.25,-.85,q),0,mix(.38,.12,q));
-  arms[1].fore.rotation.set(-.5+Math.sin(p*18)*.14,0,.05);
-  arms[0].shoulder.rotation.set(-.42,.04,-.32);
- } else {
-  arms[0].shoulder.rotation.set(mix(-.42,-.92,q),0,mix(-.32,-.62,q));
-  arms[0].fore.rotation.set(-.18,0,mix(-.08,.18,q));
-  arms[1].shoulder.rotation.set(mix(.25,.72,q),0,mix(.38,.62,q));
-  arms[1].fore.rotation.set(mix(-.42,-.85,q),0,.08);
- }
-}
-select.addEventListener('change',()=>{mode=select.value;started=elapsed});
-renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;if(mode==='idle')idle(elapsed);else{const duration=4.2,p=(elapsed-started)/duration;if(p>=1){mode='idle';select.value='idle';idle(elapsed)}else action(p)}controls.update();renderer.render(scene,camera)});
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.04);if(window.__mixer)window.__mixer.update(dt);controls.update();renderer.render(scene,camera)});
 </script></body></html>
