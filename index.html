@@ -27,53 +27,58 @@ cyl(hero,[0,.09,0],.92,.92,.18,navy,64);tor(hero,[0,.18,0],.82,.025,steel);
 // Big-headed vinyl proportions: head is the dominant silhouette.
 const head=new THREE.Group();hero.add(head);head.position.set(0,2.72,0);
 sphere(head,[0,.38,0],[1.02,.96,.84],skin,64);
-// Ears tucked into the head silhouette.
-for(const s of [-1,1])sphere(head,[s*.94,.30,-.01],[.15,.22,.17],skin,40);
+// No exposed human ears: the helmet encloses both sides of the vinyl head.
 // Oversized black Funko-style eyes, no realistic pupils.
 for(const s of [-1,1]){
  sphere(head,[s*.39,.31,.775],[.145,.205,.075],black,48);
  // tiny vinyl eye catchlight
  sphere(head,[s*.39-.035,.39,.842],[.025,.035,.012],white,24);
 }
-// Captain America helmet: a broad blue vinyl cowl wrapping the skull, with a clear face opening.
+// Full sculpted Captain America cowl: crown, temples and jaw-side guards.
 const cap=add(new THREE.SphereGeometry(1,64,48,0,Math.PI*2,0,Math.PI*.98),blue,head);
-cap.position.set(0,.54,-.12);cap.scale.set(1.055,.88,.84);
-// Front helmet brow and forehead band, visibly blue above the eyes.
-const brow=box(head,[0,.91,.69],[1.62,.22,.22],blueHi);brow.rotation.x=-.10;
-box(head,[0,.79,.77],[1.55,.09,.16],navy);
-// Blue cheek/temple guards frame the face opening without covering the eyes.
+cap.position.set(0,.48,-.10);cap.scale.set(1.075,.99,.90);
+// Deep side panels descend beside the face, giving the helmet a full-head silhouette.
 for(const s of [-1,1]){
- sphere(head,[s*.76,.37,.43],[.23,.48,.36],blue,48);
- sphere(head,[s*.91,.24,.18],[.18,.22,.23],blueHi,40);
- // round helmet ear discs
- cyl(head,[s*.99,.31,.08],.145,.145,.075,steel,40).rotation.z=Math.PI/2;
+ sphere(head,[s*.78,.30,.32],[.255,.61,.48],blue,56);
+ sphere(head,[s*.73,-.04,.48],[.22,.32,.34],blueHi,48);
+ // molded ear covers are part of the helmet, not skin ears
+ cyl(head,[s*.965,.27,.05],.17,.17,.105,navy,48).rotation.z=Math.PI/2;
+ cyl(head,[s*1.025,.27,.05],.125,.125,.045,blueHi,48).rotation.z=Math.PI/2;
 }
-// White A emblem on front of helmet.
+// Reinforced brow follows the helmet front, not a tiny floating strip.
+const brow=box(head,[0,.88,.70],[1.66,.24,.25],blueHi);brow.rotation.x=-.08;
+box(head,[0,.72,.785],[1.48,.075,.13],navy);
+// White A emblem fixed to the front crown.
 const A=new THREE.Shape();A.moveTo(-.22,0);A.lineTo(-.09,.40);A.lineTo(.09,.40);A.lineTo(.22,0);A.lineTo(.12,0);A.lineTo(.075,.13);A.lineTo(-.075,.13);A.lineTo(-.12,0);A.closePath();
-const emblem=add(new THREE.ExtrudeGeometry(A,{depth:.045,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),white,head);emblem.position.set(0,1.01,.79);
+const emblem=add(new THREE.ExtrudeGeometry(A,{depth:.045,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),white,head);emblem.position.set(0,.91,.83);
 // Tiny lower-face nose and subtle mouth line, kept toy-like.
 sphere(head,[0,.05,.82],[.09,.105,.08],skin,32);
 box(head,[0,-.16,.80],[.18,.025,.025],mat(0x9b6e60));
-// Compact torso, rounded shoulders and broad chest.
+// Broad, compact Funko-style torso with a sculpted chest and waist.
 const body=new THREE.Group();hero.add(body);body.position.y=1.42;
-sphere(body,[0,.48,0],[.61,.68,.43],blue,48);
-sphere(body,[0,.82,0],[.68,.28,.45],blueHi,48);
-sphere(body,[0,.08,0],[.59,.24,.42],navy,48);
-// Raised white star and simple red-white abdomen bands.
-star(body,[0,.54,.414],.60,.07);
-for(let i=0;i<3;i++)box(body,[.17,.22-i*.12,.407],[.54,.055,.035],i===1?red:white);
-// Full legs: sculpted thighs, knees, shins and boots, all connected to the hips.
+sphere(body,[0,.48,0],[.70,.70,.49],blue,56);
+sphere(body,[0,.78,0],[.73,.32,.49],blueHi,56);
+sphere(body,[0,.12,0],[.66,.29,.46],navy,48);
+// Raised chest panel makes the suit read as a designed costume, not a plain blob.
+sphere(body,[0,.53,.405],[.51,.43,.115],blueHi,48);
+star(body,[0,.57,.505],.57,.07);
+for(let i=0;i<3;i++){
+ const band=box(body,[0,.19-i*.13,.447],[.86,.065,.045],i===1?red:white);
+}
+const belt=box(body,[0,-.10,.02],[1.08,.14,.82],navy);
+box(body,[0,-.10,.445],[.27,.16,.055],gold);
+// Thick connected legs with clear thighs, knees and shins.
 const legs=[];
 for(const s of [-1,1]){
- const leg=new THREE.Group();hero.add(leg);leg.position.set(s*.31,1.43,0);legs.push(leg);
- sphere(leg,[0,-.12,0],[.235,.29,.235],blue,48);
- link(leg,[0,-.22,0],[0,-.53,.015],.175,blue);
- sphere(leg,[0,-.55,.025],[.19,.18,.20],blueHi,40);
- link(leg,[0,-.63,.02],[0,-.94,.04],.145,blue);
- tor(leg,[0,-.93,.04],.155,.035,red,Math.PI/2);
- sphere(leg,[0,-1.025,.18],[.245,.17,.32],navy,48);
- sphere(leg,[0,-1.045,.32],[.205,.135,.21],blueHi,40);
- box(leg,[0,-1.16,.17],[.49,.075,.60],black);
+ const leg=new THREE.Group();hero.add(leg);leg.position.set(s*.34,1.43,0);legs.push(leg);
+ sphere(leg,[0,-.12,0],[.29,.31,.28],blue,48);
+ link(leg,[0,-.20,0],[0,-.53,.015],.225,blue,.215);
+ sphere(leg,[0,-.55,.025],[.235,.205,.23],blueHi,44);
+ link(leg,[0,-.64,.02],[0,-.94,.04],.195,blue,.18);
+ tor(leg,[0,-.93,.04],.19,.04,red,Math.PI/2);
+ sphere(leg,[0,-1.025,.18],[.26,.18,.34],navy,48);
+ sphere(leg,[0,-1.045,.32],[.22,.14,.22],blueHi,40);
+ box(leg,[0,-1.16,.17],[.53,.08,.62],black);
 }
 // Stubby segmented arms with large rounded gloves.
 const arms=[];
