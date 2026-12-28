@@ -31,6 +31,7 @@ function updateProgress(loaded,total){
  loadBar.style.width=pct+'%';loadPercent.textContent=total?pct+'%':'ПОЛУЧЕНИЕ';loadBytes.textContent=(loaded/1048576).toFixed(2)+' МБ'+(total?' / '+(total/1048576).toFixed(2)+' МБ':'');
 }
 loadStage.textContent='Запуск 3D-движка и загрузка модели параллельно…';
+const bootWatchdog=setTimeout(()=>{if(loadFinished)return;loadStage.textContent='Сеть не отвечает';loadPercent.textContent='ОЖИДАНИЕ';loadNote.textContent='Не удалось получить файл модели или 3D-движок за 30 секунд.';reloadButton.hidden=false},30000);
 const modelPromise=fetchModel();
 const enginePromise=Promise.all([
  import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'),
@@ -39,6 +40,7 @@ const enginePromise=Promise.all([
 const [THREE,loaderModule,modelBuffer]=await Promise.all([enginePromise.then(([three,mod])=>({THREE:three,GLTFLoader:mod.GLTFLoader})),modelPromise]).then(([engine,buffer])=>[engine.THREE,engine.GLTFLoader,buffer]).catch(error=>{
  loadFinished=true;loadStage.textContent='Не удалось начать загрузку';loadPercent.textContent='ОШИБКА';loadNote.textContent=error.message||'Проверь интернет-соединение';reloadButton.hidden=false;document.querySelector('#status').textContent='Ошибка загрузки';throw error;
 });
+clearTimeout(bootWatchdog);
 const GLTFLoader=loaderModule;
 const canvas=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color('#080f1d');
 const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,60);camera.position.set(0,1.03,3.55);
