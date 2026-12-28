@@ -26,7 +26,7 @@ function star(p,pos,size,depth=.065){const o=add(new THREE.ExtrudeGeometry(starS
 // Lower, thinner display plinth so both legs and boots remain fully visible.
 cyl(hero,[0,-.015,0],.82,.82,.10,navy,64);tor(hero,[0,.04,0],.75,.018,steel);
 // Deadpool's full red cowl, black eye patches and expressive white lenses.
-const head=new THREE.Group();hero.add(head);head.position.set(0,2.48,0);head.scale.set(.70,.70,.70);
+const head=new THREE.Group();hero.add(head);head.position.set(0,2.26,0);head.scale.set(.77,.77,.77);
 sphere(head,[0,.38,0],[1.02,.96,.84],redHi,64);
 // Classic Deadpool mask: red cowl with compact black eye surrounds and narrow, level white lenses.
 for(const side of [-1,1]){
@@ -56,11 +56,8 @@ for(const side of [-1,1]){
  const leg=new THREE.Group();hero.add(leg);leg.position.set(side*.27,.91,0);leg.scale.set(1.10,.57,1.08);legs.push(leg);
  const profile=[new THREE.Vector2(0,-.91),new THREE.Vector2(.105,-.91),new THREE.Vector2(.125,-.83),new THREE.Vector2(.135,-.72),new THREE.Vector2(.155,-.59),new THREE.Vector2(.17,-.48),new THREE.Vector2(.19,-.34),new THREE.Vector2(.215,-.17),new THREE.Vector2(.22,-.04),new THREE.Vector2(.205,.09),new THREE.Vector2(.16,.20),new THREE.Vector2(.11,.27),new THREE.Vector2(0,.28)];
  add(new THREE.LatheGeometry(profile,64),red,leg);
- const quad=sphere(leg,[side*.015,-.10,.105],[.155,.31,.105],redHi,48);quad.rotation.z=-side*.06;
- sphere(leg,[0,-.57,.095],[.13,.235,.105],redHi,48);
- sphere(leg,[0,-.39,.17],[.145,.13,.055],black,40);
- sphere(leg,[0,-.64,.17],[.12,.20,.045],black,40);
- sphere(leg,[0,-.82,.16],[.18,.16,.27],black,48);
+ // Keep the leg silhouette clean: one smooth boot piece, no extra toe, shin or knee overlays.
+ sphere(leg,[0,-.78,.16],[.18,.19,.27],black,48);
 }
 // Compact segmented arms: red upper sleeves, black gauntlets and gloves.
 const arms=[];
@@ -71,14 +68,13 @@ for(const side of [-1,1]){
  sphere(shoulder,[side*.04,-.36,.07],[.19,.18,.19],red,40);
  const fore=new THREE.Group();shoulder.add(fore);fore.position.set(side*.04,-.36,.07);
  link(fore,[0,0,0],[side*.02,-.30,.13],.16,black,.15);
- tor(fore,[side*.02,-.25,.10],.16,.035,steel,Math.PI/2);
- sphere(fore,[side*.02,-.39,.18],[.20,.18,.21],black,40);
+ sphere(fore,[side*.02,-.34,.16],[.17,.15,.17],black,40);
  arms.push({shoulder,fore});
 }
 // Two detailed crossed katanas on the upper back; hilts stay below the head.
 function makeKatana(side){
  const sword=new THREE.Group();hero.add(sword);
- sword.position.set(side*.27,1.08,-.62);sword.scale.setScalar(.72);sword.rotation.z=side*.42;sword.rotation.x=.10;
+ sword.position.set(side*.27,.98,-.39);sword.scale.setScalar(.72);sword.rotation.z=side*.42;sword.rotation.x=.10;
  const bladeShape=new THREE.Shape();
  bladeShape.moveTo(-.045,-.02);bladeShape.quadraticCurveTo(-.025,-.55,.005,-1.23);
  bladeShape.lineTo(.065,-1.24);bladeShape.quadraticCurveTo(.045,-.55,.045,-.02);bladeShape.closePath();
