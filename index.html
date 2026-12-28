@@ -78,6 +78,9 @@ for(const s of [-1,1]){
  head.add(edge);
 }
 // Black vinyl eyes remain centered in the two open eye sockets; mouth opening exposes the face.
+// A small sculpted mouth sits inside the exposed opening instead of leaving a blank skin patch.
+sphere(head,[0,-.345,.565],[.105,.034,.018],mat(0x713f3c),32);
+sphere(head,[0,-.382,.558],[.075,.012,.012],mat(0xd18e7e),32);
 // Cleaner compact chest silhouette: one torso volume, no stacked shoulder
 // bulge and no round red belly medallion.
 const body=new THREE.Group();hero.add(body);body.position.y=1.42;
