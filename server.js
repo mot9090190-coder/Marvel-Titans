@@ -1,0 +1,152 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const crypto = require('crypto');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: { origin: true, methods: ['GET', 'POST'] },
+  pingInterval: 12000,
+  pingTimeout: 20000,
+  maxHttpBufferSize: 1e6
+});
+app.use(express.json({ limit: '32kb' }));
+app.use(express.static(__dirname, { extensions: ['html'] }));
+app.get('/healthz', (_req, res) => res.json({ ok: true, game: 'FuzzyJine 3D', rooms: rooms.size }));
+app.get('/api/status', (_req, res) => res.json({ online: true, rooms: rooms.size, ai: Boolean(process.env.DEEPSEEK_API_KEY) }));
+
+const rooms = new Map();
+const histories = new Map();
+const rate = new Map();
+const BOT_NAMES = ['Bumble', 'Noodle', 'Pogo', 'Mango', 'Wobble', 'Tiko', 'Bop'];
+const clean = (v, n = 24) => String(v ?? '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n);
+const roomCode = () => crypto.randomBytes(3).toString('hex').toUpperCase();
+
+function roomSummary(room) {
+  return { code: room.code, count: room.players.size, hostId: room.hostId, players: [...room.players.values()].map(p => ({ id: p.id, name: p.name })) };
+}
+function leaveRoom(socket) {
+  const code = socket.data.roomCode;
+  if (!code) return;
+  const room = rooms.get(code);
+  if (room) {
+    room.players.delete(socket.id);
+    socket.to(code).emit('game:player-left', { id: socket.id });
+    if (!room.players.size) {
+      rooms.delete(code);
+      histories.delete(code);
+    } else if (room.hostId === socket.id) {
+      room.hostId = room.players.keys().next().value;
+      io.to(code).emit('game:host', { hostId: room.hostId });
+    }
+  }
+  socket.leave(code);
+  socket.data.roomCode = null;
+}
+
+io.on('connection', socket => {
+  socket.on('game:create', ({ name } = {}, ack = () => {}) => {
+    leaveRoom(socket);
+    let code = roomCode();
+    while (rooms.has(code)) code = roomCode();
+    const room = { code, hostId: socket.id, players: new Map(), state: null, createdAt: Date.now() };
+    rooms.set(code, room);
+    joinRoom(socket, room, name, ack);
+  });
+
+  socket.on('game:join', ({ code, name } = {}, ack = () => {}) => {
+    const room = rooms.get(clean(code, 12).toUpperCase());
+    if (!room) return ack({ ok: false, error: 'Комната не найдена. Проверь код.' });
+    if (room.players.size >= 8) return ack({ ok: false, error: 'Комната заполнена (максимум 8 игроков).' });
+    leaveRoom(socket);
+    joinRoom(socket, room, name, ack);
+  });
+
+  function joinRoom(socket, room, name, ack) {
+    const player = { id: socket.id, name: clean(name, 16) || 'Player', joinedAt: Date.now() };
+    room.players.set(socket.id, player);
+    socket.join(room.code);
+    socket.data.roomCode = room.code;
+    ack({ ok: true, code: room.code, hostId: room.hostId, players: roomSummary(room).players, state: room.state });
+    socket.to(room.code).emit('game:player-joined', player);
+    socket.emit('game:room', roomSummary(room));
+  }
+
+  socket.on('game:state', payload => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room || !payload || !Array.isArray(payload.players)) return;
+    // The room host publishes the shared physics snapshot. Bound payload size and values.
+    if (room.hostId !== socket.id) return;
+    const players = payload.players.slice(0, 16).map(p => ({
+      id: clean(p.id, 32), name: clean(p.name, 16), x: finite(p.x), y: finite(p.y), z: finite(p.z),
+      qx: finite(p.qx), qy: finite(p.qy), qz: finite(p.qz), qw: finite(p.qw), alive: p.alive !== false,
+      bot: Boolean(p.bot), color: Math.max(0, Math.min(0xffffff, Number(p.color) || 0x888888))
+    }));
+    room.state = { players, sentAt: Date.now() };
+    socket.to(code).volatile.emit('game:state', room.state);
+  });
+
+  socket.on('game:chat', payload => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room) return;
+    const text = clean(payload?.text, 180);
+    if (!text) return;
+    io.to(code).emit('game:chat', { id: socket.id, name: room.players.get(socket.id)?.name || 'Player', text, at: Date.now() });
+  });
+
+  socket.on('bot:chat', async (payload, ack = () => {}) => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room) return ack({ ok: false, error: 'Сначала войди в комнату.' });
+    const now = Date.now();
+    const last = rate.get(socket.id) || 0;
+    if (now - last < 4500) return ack({ ok: false, error: 'Боты отвечают не чаще одного раза в несколько секунд.' });
+    rate.set(socket.id, now);
+    const message = clean(payload?.text, 300);
+    if (!message) return ack({ ok: false, error: 'Пустое сообщение.' });
+    if (!process.env.DEEPSEEK_API_KEY) return ack({ ok: false, error: 'ИИ временно не подключён: владелец должен добавить DEEPSEEK_API_KEY в Render.' });
+    const bot = BOT_NAMES.includes(payload?.bot) ? payload.bot : BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+    const history = histories.get(code) || [];
+    const context = clean(payload?.context, 240);
+    try {
+      const response = await fetch('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + process.env.DEEPSEEK_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          messages: [
+            { role: 'system', content: 'Ты игровой персонаж ' + bot + ' в мультяшной физической арене FuzzyJine 3D. Общайся по-русски коротко, живо и разнообразно (1-2 предложения), можешь шутить, обсуждать матч и предлагать временный союз. Не выдавай себя за реального человека. Не используй оскорбления, угрозы или графические описания. Контекст матча: ' + (context || 'обычный раунд') },
+            ...history.slice(-10),
+            { role: 'user', content: clean(room.players.get(socket.id)?.name || 'Игрок', 16) + ': ' + message }
+          ],
+          temperature: 0.85,
+          max_tokens: 100,
+          stream: false
+        }),
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw new Error('AI provider status ' + response.status);
+      const data = await response.json();
+      const answer = clean(data.choices?.[0]?.message?.content, 260) || 'Хм, я задумался. Скажи ещё раз!';
+      history.push({ role: 'user', content: message }, { role: 'assistant', content: answer });
+      histories.set(code, history.slice(-20));
+      const result = { ok: true, bot, text: answer };
+      io.to(code).emit('game:chat', { id: 'bot:' + bot, name: bot, text: answer, at: Date.now(), bot: true });
+      ack(result);
+    } catch (error) {
+      ack({ ok: false, error: 'Бот сейчас не смог ответить. Попробуй чуть позже.' });
+    }
+  });
+
+  socket.on('disconnect', () => {
+    leaveRoom(socket);
+    rate.delete(socket.id);
+  });
+});
+function finite(n) { const v = Number(n); return Number.isFinite(v) ? Math.max(-1000, Math.min(1000, v)) : 0; }
+
+const PORT = process.env.PORT || 10000;
+server.listen(PORT, '0.0.0.0', () => console.log('FuzzyJine 3D server listening on ' + PORT));
