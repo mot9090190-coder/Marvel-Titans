@@ -8,14 +8,18 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const pageErrors = [];
+const consoleErrors = [];
+const failedRequests = [];
 await page.route('**/npm/three@0.160.0/**', route => { const url = new URL(route.request().url()); const relative = url.pathname.split('/three@0.160.0/')[1]; const file = path.resolve('node_modules/three', relative); return fs.existsSync(file) ? route.fulfill({ path: file }) : route.continue(); });
 await page.route('**/npm/cannon-es@0.20.0/**', route => { const url = new URL(route.request().url()); const relative = url.pathname.split('/cannon-es@0.20.0/')[1]; const file = path.resolve('node_modules/cannon-es', relative); return fs.existsSync(file) ? route.fulfill({ path: file }) : route.continue(); });
-await page.route('https://cdn.socket.io/4.8.1/socket.io.esm.min.js', route => { const file = path.resolve('node_modules/socket.io-client/dist/socket.io.esm.min.js'); return fs.existsSync(file) ? route.fulfill({ path: file }) : route.continue(); });
+await page.route('https://cdn.socket.io/4.8.1/socket.io.esm.min.js', route => { const file = path.resolve('node_modules/socket.io/client-dist/socket.io.esm.min.js'); return fs.existsSync(file) ? route.fulfill({ path: file }) : route.continue(); });
 page.on('pageerror', error => pageErrors.push(error.message));
+page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+page.on('requestfailed', request => failedRequests.push(request.url() + ' :: ' + request.failure()?.errorText));
 
 try {
   await page.goto('http://127.0.0.1:10000/?qa=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await page.waitForFunction(() => !!window.__FUZZY_QA__, null, { timeout: 90000 });
+  await page.waitForFunction(() => !!window.__FUZZY_QA__, null, { timeout: 90000 }).catch(error => { throw new Error(error.message + '\\nPage errors: ' + pageErrors.join(' | ') + '\\nConsole errors: ' + consoleErrors.join(' | ') + '\\nFailed requests: ' + failedRequests.join(' | ')); });
   await page.evaluate(async () => { await window.__FUZZY_QA__.start(); });
   await page.waitForFunction(() => window.__FUZZY_QA__?.state().ready, null, { timeout: 90000 });
 
