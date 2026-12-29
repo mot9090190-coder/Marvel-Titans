@@ -58,11 +58,14 @@ function buildMap(){
  if(mapName==='reactor')for(let i=0;i<4;i++)addBox(-3+i*2,-.12,0,1.2,.2,1.2,0xffa02d,0,{kind:'hazard'});
 }
 function buildArenaDetail(){
- // Dense, GPU-instanced surface hardware: 10,000 individually placed metal fasteners.
+ // Modular floor plating plus 10,000 GPU-instanced metal fasteners.
+ const dummy=new THREE.Object3D(),panelCount=400,panelGeo=new THREE.BoxGeometry(mapName==='ring'?.78:.94,.02,mapName==='ring'?.58:.84),panelMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.28,roughness:.76});
+ const panels=new THREE.InstancedMesh(panelGeo,panelMat,panelCount);panels.castShadow=false;panels.receiveShadow=true;const panelPalette=[0x526275,0x596c80,0x4b5b6f,0x627487];
+ for(let i=0;i<panelCount;i++){const col=i%20,row=Math.floor(i/20),px=mapName==='ring'?-7.9+col*(15.8/19):-9.5+col,pz=mapName==='ring'?-5.9+row*(11.8/19):-8.5+row*(17/19),floorTop=mapName==='ring'?(Math.abs(px)<=5&&Math.abs(pz)<=4?.015:-.05):0;dummy.position.set(px,floorTop+.01,pz);dummy.rotation.set(0,0,0);dummy.updateMatrix();panels.setMatrixAt(i,dummy.matrix);panels.setColorAt(i,new THREE.Color(panelPalette[(i*7)%panelPalette.length]))}
+ panels.instanceMatrix.needsUpdate=true;if(panels.instanceColor)panels.instanceColor.needsUpdate=true;scene.add(panels);
  const count=10000,geo=new THREE.CylinderGeometry(.025,.025,.018,8),material=new THREE.MeshStandardMaterial({color:0x9aa8b7,metalness:.82,roughness:.34});
  const studs=new THREE.InstancedMesh(geo,material,count);studs.castShadow=false;studs.receiveShadow=true;
- const dummy=new THREE.Object3D();
- for(let i=0;i<count;i++){const col=i%100,row=Math.floor(i/100),px=mapName==='ring'?-8.2+col*(16.4/99):-9.7+col*.196,pz=mapName==='ring'?-6.2+row*(12.4/99):-8.7+row*.176,top=mapName==='ring'?(Math.abs(px)<=5&&Math.abs(pz)<=4?.015:-.05):0;dummy.position.set(px,top+.009,pz);dummy.rotation.set(0,((i*17)%6)*Math.PI/3,0);dummy.updateMatrix();studs.setMatrixAt(i,dummy.matrix)}
+ for(let i=0;i<count;i++){const col=i%100,row=Math.floor(i/100),px=mapName==='ring'?-8.2+col*(16.4/99):-9.7+col*.196,pz=mapName==='ring'?-6.2+row*(12.4/99):-8.7+row*.176,floorTop=mapName==='ring'?(Math.abs(px)<=5&&Math.abs(pz)<=4?.015:-.05):0;dummy.position.set(px,floorTop+.029,pz);dummy.rotation.set(0,((i*17)%6)*Math.PI/3,0);dummy.updateMatrix();studs.setMatrixAt(i,dummy.matrix)}
  studs.instanceMatrix.needsUpdate=true;scene.add(studs);
  // Perimeter trusses, warning bands and practical arena lighting.
  const beamMat=mat(0x52677d,.48),edgeMat=mat(0xe0a84b,.55);
