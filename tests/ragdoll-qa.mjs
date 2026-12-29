@@ -42,11 +42,11 @@ try {
     throw new Error(error.message + ' Recovery state: ' + JSON.stringify(state));
   });
 
-  await page.evaluate(() => window.__FUZZY_QA__.forceBotDown());
-  await page.waitForFunction(() => {
-    const bot = window.__FUZZY_QA__?.state().bots.find(b => b.alive && b.recovering === false && b.upY > 0.78 && b.pelvisUpY > 0.78 && b.bodyY > 1.04 && b.pelvisY > 0.64);
-    return !!bot;
-  }, null, { timeout: 15000 });
+  const forcedBotId = await page.evaluate(() => window.__FUZZY_QA__.forceBotDown());
+  await page.waitForFunction((id) => {
+    const bot = window.__FUZZY_QA__?.state().bots.find(b => b.id === id);
+    return !!bot && bot.alive && bot.recovering === false && bot.upY > 0.78 && bot.pelvisUpY > 0.78 && bot.bodyY > 1.04 && bot.pelvisY > 0.64;
+  }, forcedBotId, { timeout: 15000 });
 
   if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join(' | '));
   console.log(JSON.stringify({ result: 'PASS', spawned, recovered: await page.evaluate(() => window.__FUZZY_QA__.state()) }));
