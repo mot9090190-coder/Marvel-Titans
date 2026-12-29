@@ -77,8 +77,7 @@ io.on('connection', socket => {
     const code = socket.data.roomCode;
     const room = rooms.get(code);
     if (!room || !payload || !Array.isArray(payload.players)) return;
-    // The room host publishes the shared physics snapshot. Bound payload size and values.
-    if (room.hostId !== socket.id) return;
+    // Each player publishes their local snapshot; the host also includes its locally simulated bots.
     const players = payload.players.slice(0, 16).map(p => ({
       id: clean(p.id, 32), name: clean(p.name, 16), x: finite(p.x), y: finite(p.y), z: finite(p.z),
       qx: finite(p.qx), qy: finite(p.qy), qz: finite(p.qz), qw: finite(p.qw), alive: p.alive !== false,
