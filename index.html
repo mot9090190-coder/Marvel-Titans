@@ -1,28 +1,75 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Marvel Titans — Hulk Chibi</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111722;color:#f3f5fa;font-family:system-ui,sans-serif}#stage{position:fixed;inset:0}.hud{position:fixed;z-index:2;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}.tag,.help{background:#151e2bdc;border:1px solid #ffffff26;border-radius:12px;padding:10px 13px;backdrop-filter:blur(8px)}.tag{font-size:12px;font-weight:900;letter-spacing:.13em}.help{font-size:11px;color:#cbd5e1;text-align:right}#status{position:fixed;bottom:14px;left:12px;right:12px;text-align:center;font-size:11px;color:#b8c5d8;pointer-events:none}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js"}}</script></head><body><div id="stage"></div><div class="hud"><div class="tag">MARVEL TITANS · HULK CHIBI</div><div class="help">Вращение пальцем<br>Масштаб — щипок</div></div><div id="status">HULK · мини-фигурка винилового чиби</div><script type="module">
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Marvel Titans — Spider-Man Chibi</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090f1d;color:#f5f7ff;font-family:system-ui,sans-serif}#stage{position:fixed;inset:0}.hud{position:fixed;z-index:2;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}.tag,.help{background:#111b2bdc;border:1px solid #ffffff26;border-radius:12px;padding:10px 13px;backdrop-filter:blur(8px)}.tag{font-size:12px;font-weight:900;letter-spacing:.12em}.help{font-size:11px;color:#d5deef;text-align:right}#status{position:fixed;bottom:14px;left:12px;right:12px;text-align:center;font-size:11px;color:#c3d0e5;pointer-events:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js"}}</script></head>
+<body><div id="stage"></div><div class="hud"><div class="tag">MARVEL TITANS · SPIDER-MAN</div><div class="help">Вращение пальцем<br>Масштаб — щипок / колесо</div></div><div id="status">SPIDER-MAN · коллекционная виниловая чиби-фигурка</div>
+<script type="module">
 import * as THREE from 'three';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x111722);const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,50);camera.position.set(2.4,2.0,5.2);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#stage').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe6f0ff,0x263322,1.6));const key=new THREE.DirectionalLight(0xffe4c2,2.5);key.position.set(-3,6,5);scene.add(key);const rim=new THREE.DirectionalLight(0x91b7ff,1.7);rim.position.set(4,3,-4);scene.add(rim);
-const mat=(c,r=.75)=>new THREE.MeshStandardMaterial({color:c,roughness:r});const green=mat(0x58ad35),deep=mat(0x3d852b),purple=mat(0x45265c),hair=mat(0x202329),white=mat(0xf3ead7),black=mat(0x17191d);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1221);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,60);camera.position.set(2.1,2.0,5.5);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;document.querySelector('#stage').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe8f1ff,0x28334c,1.45));
+const key=new THREE.DirectionalLight(0xffe5cf,2.8);key.position.set(-3,6,5);scene.add(key);
+const fill=new THREE.DirectionalLight(0x9abaff,1.15);fill.position.set(4,2,3);scene.add(fill);
+const rim=new THREE.DirectionalLight(0x5b8fff,2.0);rim.position.set(2,4,-4);scene.add(rim);
+const mat=(c,r=.36,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:metal});
+const red=mat(0xd7192d,.29),redDark=mat(0x85101f,.4),blue=mat(0x174a9a,.34),blueLight=mat(0x2868bd,.32),black=mat(0x111722,.4),white=mat(0xf5f7ff,.24),gold=mat(0xd9b8a0,.38);
 const toy=new THREE.Group();scene.add(toy);
-function ball(parent,m,p,s,seg=28){const o=new THREE.Mesh(new THREE.SphereGeometry(1,seg,Math.max(14,seg>>1)),m);o.position.set(...p);o.scale.set(...s);parent.add(o);return o}
-function limb(parent,m,a,b,r){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,Math.max(.01,d.length()),16,1),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());parent.add(o);ball(parent,m,a,[r,r,r],16);ball(parent,m,b,[r,r,r],16);return o}
-// Short, broad body and stubby legs create a true collectible chibi silhouette.
-const torsoGeo=new THREE.LatheGeometry([new THREE.Vector2(.24,0),new THREE.Vector2(.32,.08),new THREE.Vector2(.39,.28),new THREE.Vector2(.48,.52),new THREE.Vector2(.43,.66),new THREE.Vector2(.25,.72)],32);torsoGeo.computeVertexNormals();const torso=new THREE.Mesh(torsoGeo,green);torso.position.y=.76;torso.scale.set(1.12,1,.82);toy.add(torso);
-// Large head is the dominant feature: roughly one third of total figure height.
-ball(toy,green,[0,1.83,0],[.64,.68,.55],40);
-ball(toy,hair,[0,2.27,-.015],[.65,.30,.56],32);
-for(let i=-1;i<=1;i++)ball(toy,hair,[i*.22,2.25,.39],[.17,.20,.15],20);
-for(const x of [-.24,.24]){ball(toy,white,[x,1.91,.495],[.135,.085,.055],20);ball(toy,black,[x,1.90,.545],[.047,.065,.025],16);ball(toy,hair,[x,2.035,.49],[.16,.045,.055],16)}
-ball(toy,green,[0,1.68,.49],[.31,.19,.16],24);ball(toy,black,[0,1.62,.632],[.15,.027,.022],16);
-// Compact thick arms, tucked close to the torso.
-for(const s of [-1,1]){ball(toy,green,[s*.49,1.25,0],[.24,.25,.25]);limb(toy,green,[s*.52,1.25,0],[s*.66,.91,.06],.16);ball(toy,green,[s*.67,.84,.12],[.17,.16,.15]);}
-// Tiny legs and oversized purple toy shorts.
-ball(toy,purple,[0,.69,0],[.43,.25,.36],28);
-for(const s of [-1,1]){limb(toy,deep,[s*.22,.58,0],[s*.24,.25,.03],.15);ball(toy,purple,[s*.25,.16,.12],[.22,.12,.28],24)}
-// Small vinyl display base.
-const base=new THREE.Mesh(new THREE.CylinderGeometry(.78,.83,.12,64),mat(0x34435a,.35));base.position.y=-.07;scene.add(base);const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.018,8,80),mat(0x74b94a,.3));ring.rotation.x=Math.PI/2;ring.position.y=-.005;scene.add(ring);
-let down=false,px=0,py=0,rot=0,tilt=0,dist=5.2,pinch=0;renderer.domElement.addEventListener('pointerdown',e=>{down=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;rot+=(e.clientX-px)*.009;tilt=Math.max(-.2,Math.min(.25,tilt+(e.clientY-py)*.004));px=e.clientX;py=e.clientY});renderer.domElement.addEventListener('wheel',e=>{dist=Math.max(3.2,Math.min(8,dist+e.deltaY*.005))},{passive:true});
+function ball(parent,m,p,s,seg=32){const o=new THREE.Mesh(new THREE.SphereGeometry(1,seg,Math.max(16,seg>>1)),m);o.position.set(...p);o.scale.set(...s);parent.add(o);return o}
+function cylinder(parent,m,a,b,r1,r2=r1,n=24){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),n,1),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(o);return o}
+function line(parent,pts,r,m){const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,pts.length*5),r,6,false),m);parent.add(mesh);return mesh}
+// compact rounded torso, large head and stubby limbs: match the reference toy proportions
+const torso= new THREE.Mesh(new THREE.CapsuleGeometry(.34,.34,5,24),blue);torso.scale.set(1.12,1,.82);torso.position.y=.91;toy.add(torso);
+// red chest/shoulder yoke, smoothly rounded into the blue suit
+ball(toy,red,[0,1.19,.015],[.405,.25,.34],32);
+ball(toy,red,[0,1.39,0],[.36,.16,.31],28);
+// large red mask/head
+ball(toy,red,[0,1.91,0],[.63,.66,.55],44);
+// subtle mask web pattern, fine dark-red raised lines that follow the front of the head
+const web=mat(0x761522,.48);
+for(let i=-3;i<=3;i++){
+ const x=i*.145;const edge=Math.sqrt(Math.max(.04,1-(x/.66)*(x/.66)));
+ const pts=[];for(let j=0;j<=8;j++){const y=1.55+j*.095;const yn=(y-1.91)/.66;const xx=x* Math.sqrt(Math.max(.08,1-yn*yn));const z=.55*Math.sqrt(Math.max(.05,1-(xx/.63)**2-yn*yn))+.006;pts.push([xx,y,z])}line(toy,pts,.006,web);
+}
+for(let j=0;j<5;j++){const y=1.64+j*.13;const pts=[];for(let k=0;k<=12;k++){const x=-.53+k*.088;const yn=(y-1.91)/.66;const z=.55*Math.sqrt(Math.max(.05,1-(x/.63)**2-yn*yn))+.008;pts.push([x,y,z])}line(toy,pts,.006,web)}
+// oversized expressive white eye lenses with dark outlines
+function eyeShape(parent,points,z,material){const s=new THREE.Shape();s.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)s.lineTo(points[i][0],points[i][1]);s.closePath();const g=new THREE.ShapeGeometry(s,20);const mesh=new THREE.Mesh(g,material);mesh.position.z=z;parent.add(mesh);return mesh}
+for(const side of [-1,1]){
+ const pts=[[side*.075,2.04],[side*.19,2.10],[side*.43,2.01],[side*.36,1.83],[side*.23,1.77],[side*.11,1.87]];
+ eyeShape(toy,pts,.505,black);
+ const inner=pts.map(([x,y])=>[x*.91,y+(y>1.95?-.006:.006)]);eyeShape(toy,inner,.512,white);
+}
+// short arms with red upper sleeves and gloves
+for(const s of [-1,1]){
+ ball(toy,blue,[s*.43,1.19,0],[.19,.20,.20]);
+ cylinder(toy,red,[s*.46,1.19,0],[s*.57,.91,.035],.145,.13);
+ ball(toy,red,[s*.58,.84,.09],[.16,.16,.16]);
+ // small raised web seam on glove
+ line(toy,[[s*.51,.92,.16],[s*.58,.86,.235],[s*.65,.91,.16]],.006,redDark);
+}
+// blue short legs and red rounded boots
+for(const s of [-1,1]){
+ cylinder(toy,blue,[s*.19,.65,0],[s*.21,.29,.015],.145,.13);
+ ball(toy,red,[s*.22,.20,.10],[.205,.18,.29],28);
+ // boot cuff
+ ball(toy,redDark,[s*.21,.34,.015],[.15,.07,.14],20);
+}
+// tiny raised spider emblem on chest: body and four paired curved legs
+ball(toy,black,[0,1.12,.333],[.045,.095,.025],20);
+for(const s of [-1,1])for(let k=0;k<2;k++){
+ const y=1.16-k*.09;line(toy,[[s*.025,y,.34],[s*.10,y+.035,.35],[s*.16,y+.015,.34]],.012,black);
+}
+// glossy collectible display plinth and arena floor
+const baseMat=mat(0x263858,.27);const base=new THREE.Mesh(new THREE.CylinderGeometry(.82,.88,.13,64),baseMat);base.position.y=-.08;scene.add(base);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.76,.018,10,96),mat(0x8bc5ed,.25));ring.rotation.x=Math.PI/2;ring.position.y=-.005;scene.add(ring);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(9,64),mat(0x111a2b,.78));floor.rotation.x=-Math.PI/2;floor.position.y=-.16;scene.add(floor);
+let down=false,px=0,py=0,rot=0,tilt=0,dist=5.5,pinchStart=0,pinchDist=5.5;const el=renderer.domElement;const pointers=new Map();
+el.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1){down=true;px=e.clientX;py=e.clientY}else if(pointers.size===2){down=false;const a=[...pointers.values()];pinchStart=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);pinchDist=dist}el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1&&down){rot+=(e.clientX-px)*.009;tilt=Math.max(-.16,Math.min(.18,tilt+(e.clientY-py)*.004));px=e.clientX;py=e.clientY}else if(pointers.size===2){const a=[...pointers.values()];const d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);dist=Math.max(3.8,Math.min(8,pinchDist-(d-pinchStart)*.008))}});
+function release(e){pointers.delete(e.pointerId);if(pointers.size===0)down=false;if(pointers.size===1){const p=[...pointers.values()][0];px=p[0];py=p[1];down=true}}el.addEventListener('pointerup',release);el.addEventListener('pointercancel',release);
+el.addEventListener('wheel',e=>{dist=Math.max(3.8,Math.min(8,dist+e.deltaY*.005))},{passive:true});
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
-const clock=new THREE.Clock();renderer.setAnimationLoop(()=>{const t=clock.getElapsedTime();toy.rotation.y=rot+Math.sin(t*.8)*.025;toy.rotation.x=tilt;toy.position.y=.02+Math.sin(t*1.8)*.012;camera.position.set(2.4,2.0,dist);camera.lookAt(0,1.18,0);renderer.render(scene,camera)});
+const clock=new THREE.Clock();renderer.setAnimationLoop(()=>{const t=clock.getElapsedTime();toy.rotation.y=rot+Math.sin(t*.75)*.018;toy.rotation.x=tilt;toy.position.y=.018+Math.sin(t*1.7)*.009;camera.position.set(2.1,2.0,dist);camera.lookAt(0,1.16,0);renderer.render(scene,camera)});
 </script></body></html>
