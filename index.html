@@ -76,24 +76,26 @@ function makeSegment(x,y,z,radius,length,mass,color){
  const shape=new CANNON.Cylinder(radius,radius,length+radius*1.6,10);
  const body=new CANNON.Body({mass,position:v(x,y,z),linearDamping:.12,angularDamping:.45,shape});world.addBody(body);return {mesh,body};
 }
+function detail(parent,geometry,color,x,y,z,rough=.7){const mesh=new THREE.Mesh(geometry,mat(color,rough));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
 function addJoint(p,a,b,type,pivotA,pivotB,angle=Math.PI/3){
  const c=type==='hinge'?new CANNON.HingeConstraint(a,b,{pivotA,pivotB,axisA:v(1,0,0),axisB:v(1,0,0),maxForce:1e5}):new CANNON.ConeTwistConstraint(a,b,{pivotA,pivotB,axisA:v(0,1,0),axisB:v(0,1,0),angle,twistAngle:Math.PI/4,maxForce:1e5});
  world.addConstraint(c,true);p.constraints.push(c);return c;
 }
 function makePlayer(name,color,x,z,isBot=false,id=''){
  const root=new THREE.Group();scene.add(root);
- const torsoMesh=new THREE.Mesh(new THREE.BoxGeometry(.68,.78,.38),mat(color));torsoMesh.castShadow=true;scene.add(torsoMesh);
+ const torsoProfile=[new THREE.Vector2(0,-.39),new THREE.Vector2(.22,-.39),new THREE.Vector2(.31,-.29),new THREE.Vector2(.34,.22),new THREE.Vector2(.27,.38),new THREE.Vector2(0,.4)];const torsoGeometry=new THREE.LatheGeometry(torsoProfile,20);torsoGeometry.scale(1,1,.62);const torsoMesh=new THREE.Mesh(torsoGeometry,mat(color));torsoMesh.castShadow=true;scene.add(torsoMesh);detail(torsoMesh,new THREE.BoxGeometry(.43,.34,.035),0x263448,0,.025,-.198,.5);detail(torsoMesh,new THREE.BoxGeometry(.34,.045,.045),0xe4ad49,0,-.18,-.222,.45);detail(torsoMesh,new THREE.SphereGeometry(.065,12,8),0xf0c35c,0,.08,-.235,.4);
  const torso=new CANNON.Body({mass:4.2,position:v(x,1.34,z),linearDamping:.16,angularDamping:.55,shape:new CANNON.Box(v(.34,.39,.19))});torso.userData={player:true};world.addBody(torso);
  const p={name,color,x,z,isBot,id,root,torso,body:torso,alive:true,stun:0,team:isBot?Math.floor(Math.random()*2):0,brain:Math.random(),lastAttack:0,constraints:[],rigBodies:[torso],rigMeshes:[{mesh:torsoMesh,body:torso}]};
- const pelvisMesh=new THREE.Mesh(new THREE.BoxGeometry(.48,.3,.34),mat(color));pelvisMesh.castShadow=true;scene.add(pelvisMesh);
+ const pelvisMesh=new THREE.Mesh(new THREE.BoxGeometry(.48,.3,.34),mat(color));pelvisMesh.castShadow=true;scene.add(pelvisMesh);detail(pelvisMesh,new THREE.BoxGeometry(.49,.065,.355),0x293648,0,.055,-.005,.55);
  const pelvis=new CANNON.Body({mass:1.5,position:v(x,.87,z),linearDamping:.16,angularDamping:.55,shape:new CANNON.Box(v(.24,.15,.17))});world.addBody(pelvis);p.pelvis=pelvis;p.rigBodies.push(pelvis);p.rigMeshes.push({mesh:pelvisMesh,body:pelvis});
- const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.255,18,14),mat(0xf0c7a2));headMesh.castShadow=true;scene.add(headMesh);
+ const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.255,18,14),mat(0xf0c7a2));headMesh.castShadow=true;scene.add(headMesh);const hair=detail(headMesh,new THREE.SphereGeometry(.258,18,10,0,Math.PI*2,0,Math.PI*.48),0x273244,0,.105,0,.8);for(const side of [-1,1]){detail(headMesh,new THREE.SphereGeometry(.045,10,8),0xf8f6ef,side*.085,.025,-.218,.35);detail(headMesh,new THREE.SphereGeometry(.021,10,8),0x17212d,side*.085,.025,-.257,.3);detail(headMesh,new THREE.BoxGeometry(.075,.018,.018),0x493b34,side*.085,.09,-.235,.7)}detail(headMesh,new THREE.BoxGeometry(.105,.018,.016),0x754b43,0,-.09,-.237,.8);
  const headB=new CANNON.Body({mass:.65,position:v(x,2.02,z),linearDamping:.13,angularDamping:.4,shape:new CANNON.Sphere(.255)});world.addBody(headB);p.headB=headB;p.head=headMesh;p.rigBodies.push(headB);p.rigMeshes.push({mesh:headMesh,body:headB});
  p.arms=[];p.legs=[];p.armMotors=[];p.legMotors=[];
  for(const side of [-1,1]){
   const upperArm=makeSegment(x+side*.53,1.22,z,.145,.27,.48,color),lowerArm=makeSegment(x+side*.58,.77,z,.13,.25,.38,color);
-  const upperLeg=makeSegment(x+side*.19,.57,z,.17,.31,.9,0x303b4b),lowerLeg=makeSegment(x+side*.19,.13,z,.145,.29,.72,0x303b4b);
-  const footMesh=new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.38),mat(0x252e3b));footMesh.castShadow=true;scene.add(footMesh);
+  detail(upperArm.mesh,new THREE.SphereGeometry(.16,12,8),0x34465e,0,.13,0,.6);detail(lowerArm.mesh,new THREE.CylinderGeometry(.135,.135,.075,12),0xe0ad4c,0,.12,0,.5);
+  const upperLeg=makeSegment(x+side*.19,.57,z,.17,.31,.9,0x303b4b),lowerLeg=makeSegment(x+side*.19,.13,z,.145,.29,.72,0x303b4b);detail(upperLeg.mesh,new THREE.SphereGeometry(.16,12,8),0x536177,0,-.08,-.025,.65);
+  const footMesh=new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.38),mat(0x252e3b));footMesh.castShadow=true;scene.add(footMesh);detail(footMesh,new THREE.BoxGeometry(.22,.075,.12),0x46556a,0,.045,-.15,.5);
   const foot=new CANNON.Body({mass:.28,position:v(x+side*.19,.015,z-.08),linearDamping:.2,angularDamping:.5,shape:new CANNON.Box(v(.125,.07,.19))});world.addBody(foot);
   p.arms.push({upper:upperArm,lower:lowerArm});p.legs.push({upper:upperLeg,lower:lowerLeg,foot:{mesh:footMesh,body:foot}});
   for(const part of [upperArm,lowerArm,upperLeg,lowerLeg]){p.rigBodies.push(part.body);p.rigMeshes.push(part)}
