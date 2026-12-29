@@ -130,6 +130,18 @@ io.on('connection', socket => {
     io.to(room.hostId).emit('game:prop-impulse', { id, dx: dx / length, dy: dy / length, dz: dz / length });
   });
 
+  socket.on('game:prop-grab', payload => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room || socket.id === room.hostId) return;
+    const id = clean(payload?.id, 32), action = payload?.action === 'release' ? 'release' : 'grab';
+    if (!id || (action === 'grab' && !room.propsState?.some(p => p.id === id))) return;
+    const now = Date.now();
+    if (now - (socket.data.lastPropGrab || 0) < 100) return;
+    socket.data.lastPropGrab = now;
+    io.to(room.hostId).emit('game:prop-grab', { from: socket.id, id, action });
+  });
+
   socket.on('game:chat', payload => {
     const code = socket.data.roomCode;
     const room = rooms.get(code);
