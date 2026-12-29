@@ -97,7 +97,7 @@ io.on('connection', socket => {
     room.snapshots.set(socket.id, players);
     const combined = new Map();
     for (const snapshot of room.snapshots.values()) for (const player of snapshot) combined.set(player.id, player);
-    room.state = { players: [...combined.values()].slice(0, 24), sentAt: Date.now() };
+    room.state = { players: [...combined.values()].slice(0, 24), settings: room.settings, sentAt: Date.now() };
     socket.to(code).volatile.emit('game:state', room.state);
   });
 
