@@ -32,7 +32,15 @@ button{border:1px solid #64788b;background:#34495b;color:#f4f6f8;border-radius:7
 
 </div></div>
 <div id="hud"><div class="top"><div class="pill" id="status">FuzzyJine 3D</div><div class="topright"><button id="chatToggle">ЧАТ</button><button id="leave">МЕНЮ</button></div></div><div id="toast" style="display:none"></div><div id="chat"><div id="chatlog"></div><div id="chatrow"><input id="chatinput" maxlength="90" placeholder="Сообщение..."><button id="send">➤</button></div></div><div id="controls"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="pad"><div class="btn grab" data-act="grab">△</div><div class="btn left" data-act="left">○</div><div class="btn right" data-act="right">□</div><div class="btn jump" data-act="jump">×</div></div></div></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+if(new URLSearchParams(location.search).has('qa')){
+ window.__FUZZY_QA__={
+  start:()=>startGame(false),
+  forceDown:()=>{const p=localPlayer;if(!p)throw new Error('Player not spawned');const origin=p.body.position.clone(),destination=v(0,.76,0),q=new CANNON.Quaternion();q.setFromEuler(Math.PI/2,0,0);for(const b of p.rigBodies){const offset=b.position.vsub(origin);q.vmult(offset,offset);b.position.copy(destination.vadd(offset));b.quaternion.copy(q);b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.aabbNeedsUpdate=true;b.allowSleep=false;b.wakeUp()}p.ragdollTimer=.25;p.downTime=0;p.isRecovering=true;setRagdollMotors(p,false)},
+  state:()=>{const p=localPlayer,up=p?.body.quaternion.vmult(v(0,1,0));return{ready:!!(started&&p?.skeletonRoot),skeleton:!!p?.skeletonRoot,fallbackVisible:!!p?.rigMeshes?.some(x=>x.mesh.visible),bodyY:p?.body.position.y,pelvisY:p?.pelvis.position.y,upY:up?.y,recovering:!!p?.isRecovering,bots:players.filter(q=>q.isBot).map(q=>({aiTicks:q.aiTicks||0,alive:q.alive}))}}
+ };
+}
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
@@ -372,7 +380,7 @@ function recoverRagdoll(p,dt){
  applyUprightTorque(p.pelvis,70,20);
  setRagdollMotors(p,true);
 }
-function botThink(p,dt){if(!p.alive)return;recoverRagdoll(p,dt);if(p.isRecovering)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}const targets=players.filter(q=>q!==p&&q.alive);if(!targets.length)return;
+function botThink(p,dt){if(!p.alive)return;p.aiTicks=(p.aiTicks||0)+1;recoverRagdoll(p,dt);if(p.isRecovering)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}const targets=players.filter(q=>q!==p&&q.alive);if(!targets.length)return;
  const target=targets.sort((a,b)=>p.body.position.distanceTo(a.body.position)-p.body.position.distanceTo(b.body.position))[0];const dx=target.body.position.x-p.body.position.x,dz=target.body.position.z-p.body.position.z,d=Math.hypot(dx,dz)||1;
  const forward=p.body.quaternion.vmult(v(0,0,-1)),desired=Math.atan2(-dx,-dz),current=Math.atan2(-forward.x,-forward.z),turn=Math.atan2(Math.sin(desired-current),Math.cos(desired-current));p.body.applyTorque(v(0,turn*10,0));p.body.applyForce(v(dx/d*(d<1.15?2:6),0,dz/d*(d<1.15?2:6)),p.body.position);animateLocomotion(p,dx/d,dz/d,dt);
  if(d<1.7&&Math.random()<dt*2.4)attack(p,Math.random()<.5?'left':'right');if(d<2.4&&p.grounded&&Math.random()<dt*.12)p.body.applyImpulse(v(dx/d*1.4,7,dz/d*1.4),p.body.position);
