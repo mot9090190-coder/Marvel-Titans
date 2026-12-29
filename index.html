@@ -29,7 +29,7 @@ button{border:1px solid #53627a;background:#263348;color:white;border-radius:12p
 </div>
 <div class="actions"><button class="primary" id="play">ИГРАТЬ С БОТАМИ</button><button id="create">СОЗДАТЬ КОМНАТУ</button></div>
 <div class="actions"><input id="roomcode" maxlength="100" placeholder="Полный код комнаты" style="flex:2;min-width:0;background:#0d131d;color:white;border:1px solid #39465b;border-radius:10px;padding:12px"><button id="join">ВОЙТИ</button></div>
-<div class="note">Управление: левый мини-джойстик — движение; X — прыжок (удерживай для рывка); ○ левая рука; □ правая рука; △ захват / зацеп. На ПК: WASD, Space, J, K, E. Онлайн-комнаты используют бесплатную P2P-связь PeerJS; доступность зависит от сети и браузера.</div>
+<div class="note">Управление: левый мини-джойстик — движение; X — прыжок (удерживай для рывка); ○ левая рука; □ правая рука; △ захват / зацеп. На ПК: WASD, Space, J, K, E. Онлайн-комнаты работают через общий сервер. Код комнаты можно отправить друзьям; сообщения ботам видят все игроки комнаты.</div>
 </div></div>
 <div id="hud"><div class="top"><div class="pill" id="status">FuzzyJine 3D</div><div class="topright"><button id="chatToggle">ЧАТ</button><button id="leave">МЕНЮ</button></div></div><div id="toast">Удерживай позицию!</div><div id="chat"><div id="chatlog"></div><div id="chatrow"><input id="chatinput" maxlength="90" placeholder="Сообщение..."><button id="send">➤</button></div></div><div id="controls"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="pad"><div class="btn grab" data-act="grab">△</div><div class="btn left" data-act="left">○</div><div class="btn right" data-act="right">□</div><div class="btn jump" data-act="jump">×</div></div></div></div>
 <script type="module">
