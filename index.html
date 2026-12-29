@@ -67,7 +67,7 @@ function buildMap(){
   if(mapName==='vents'){staticPlane(0,-.65,0,22,1,18,0x2c3c49);for(const x of [-5,0,5]){addBox(x,.3,0,3.8,.6,4,0x687c88);addCylinderRoller(x,1,0,1.5,0x9aa7ad);for(let i=0;i<6;i++){const a=i*Math.PI/3;addBox(x+Math.cos(a)*1.05,1.05,Math.sin(a)*1.05,.18,.18,2,0x425866)}}}
   if(mapName==='crane'){staticPlane(0,-.65,0,22,1,18,0x314451);addBox(-5,1,0,3,.5,12,0x687f8f);addBox(0,2.6,0,.55,5,.55,0x697d8c);addBox(0,5,0,12,.28,.32,0x9b805d);addBox(4,4.4,0,3,1.1,2.2,0x526a7c);for(let x=-5;x<=5;x+=2.5)addBox(x,4.4,0,.12,1.4,.12,0xb0b9be);addBox(3,2.2,0,2,.25,2,0x8d6b4b)}
   if(mapName==='trawler'){staticPlane(0,-.75,0,22,1,18,0x263d4d);addBox(0,.45,0,13,.8,5,0x5c6f79);addBox(0,.9,-1.9,12,.18,.18,0x9babb0);addBox(0,1.2,-1.8,4,1.2,2.2,0x71828b);addBox(-4,1.1,2,2,.4,2,0x8a6d53);addBox(4,1.1,2,2,.4,2,0x8a6d53);for(const x of [-5,5]){addBox(x,2.1,0,.18,3,.18,0x667c88);addBox(x,3.4,0,3,.16,.16,0x9daab0)}for(let i=0;i<8;i++)addSphere(-6+i*1.7,-.1,4.2,.25,0x536f7c,0,'sea')}
-common edge rails, breakable props and movable obstacles
+// common edge rails, breakable props and movable obstacles
  if(mapName!=='ring'){for(let x=-9;x<=9;x+=18){addBox(x,.45,0,.25,.9,15,0x66798d)}for(let z=-7;z<=7;z+=14)addBox(0,.45,z,18,.9,.25,0x66798d)}
  for(let i=0;i<7;i++){const x=(mapRand()-.5)*10,z=(mapRand()-.5)*7;addBox(x,.45,z,.9,.9,.9,[0xc38b50,0x8c9aab,0x5d8a7b][i%3],2,{kind:'crate',breakable:true,hp:3})}
  for(let i=0;i<5;i++)addSphere((mapRand()-.5)*10,.65,(mapRand()-.5)*7,.45,[0xd9a9a0,0x7d9bc2,0x9cb27b][i%3],1,'vase');
