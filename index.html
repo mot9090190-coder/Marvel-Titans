@@ -8,46 +8,60 @@
 <script type="module">
 import * as THREE from 'three';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x252a31);
-const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,50);camera.position.set(2.7,2.25,6.8);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,50);camera.position.set(2.7,2.15,6.8);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.toneMapping=THREE.NoToneMapping;document.querySelector('#stage').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x777777,.85));
-const key=new THREE.DirectionalLight(0xffffff,1.15);key.position.set(-3,6,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=5;key.shadow.camera.bottom=-3;scene.add(key);
-const fill=new THREE.DirectionalLight(0xffffff,.28);fill.position.set(4,3,-2);scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xffffff,0x777777,.82));
+const key=new THREE.DirectionalLight(0xffffff,1.05);key.position.set(-3,6,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=5;key.shadow.camera.bottom=-3;scene.add(key);
+const fill=new THREE.DirectionalLight(0xffffff,.22);fill.position.set(4,3,-2);scene.add(fill);
 const white=new THREE.MeshLambertMaterial({color:0xf1f1ed,flatShading:true});
 const dark=new THREE.MeshLambertMaterial({color:0x33363a,flatShading:true});
 const toy=new THREE.Group();scene.add(toy);
 function part(parent,geo,mat,p){const o=new THREE.Mesh(geo,mat);o.position.set(...p);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function box(parent,p,s,material=white){return part(parent,new THREE.BoxGeometry(...s),material,p)}
-function cyl(parent,p,rTop,rBottom,h,segments=16,material=white){return part(parent,new THREE.CylinderGeometry(rTop,rBottom,h,segments,1),material,p)}
-// Classic toy minifigure: oversized cylindrical head, squared torso, hinged-looking block limbs.
-const torso=box(toy,[0,1.03,0],[.78,.78,.40]);
-const neck=cyl(toy,[0,1.48,0],.16,.16,.18,16);
-const head=cyl(toy,[0,1.91,0],.39,.39,.68,24);
-const stud=cyl(toy,[0,2.275,0],.145,.145,.09,20);
-stud.castShadow=true;
-// Straight block arms with simple round shoulder joints and C-shaped mitten hands.
-for(const s of [-1,1]){
- const shoulder=cyl(toy,[s*.48,1.29,0],.145,.145,.19,16);shoulder.rotation.z=Math.PI/2;
- const arm=box(toy,[s*.59,1.02,0],[.22,.53,.30]);
- const wrist=cyl(toy,[s*.60,.735,0],.125,.125,.12,16);
- const hand=cyl(toy,[s*.60,.61,.015],.13,.13,.19,16);
- // Small front opening makes the hand read as a simple LEGO-style gripping mitten.
- box(toy,[s*.60,.57,.12],[.095,.075,.055],dark);
+function cyl(parent,p,rTop,rBottom,h,segments=24,material=white){return part(parent,new THREE.CylinderGeometry(rTop,rBottom,h,segments,1),material,p)}
+function roundedPrism(parent,shape,depth,bevel,p,material=white){
+ const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:4});
+ geo.computeVertexNormals();return part(parent,geo,material,p);
 }
-// Two separate rectangular legs with the characteristic central gap.
+// Head: true minifigure-style cylinder with rounded shoulders and a top stud.
+const headProfile=[new THREE.Vector2(0,-.34),new THREE.Vector2(.29,-.34),new THREE.Vector2(.35,-.31),new THREE.Vector2(.38,-.25),new THREE.Vector2(.38,.25),new THREE.Vector2(.35,.31),new THREE.Vector2(.29,.34),new THREE.Vector2(0,.34)];
+const headGeo=new THREE.LatheGeometry(headProfile,32);headGeo.computeVertexNormals();
+part(toy,headGeo,white,[0,1.96,0]);
+cyl(toy,[0,2.325,0],.145,.145,.105,24,white);
+// Neck peg is mostly hidden inside the head and torso.
+cyl(toy,[0,1.565,0],.145,.145,.17,20,white);
+// Trapezoid torso with subtly softened moulded edges.
+const torsoShape=new THREE.Shape();torsoShape.moveTo(-.36,-.39);torsoShape.lineTo(.36,-.39);torsoShape.lineTo(.43,.34);torsoShape.quadraticCurveTo(.43,.40,.36,.40);torsoShape.lineTo(-.36,.40);torsoShape.quadraticCurveTo(-.43,.40,-.43,.34);torsoShape.closePath();
+roundedPrism(toy,torsoShape,.40,.035,[-0.0,1.12,-.20],white);
+// Classic minifigure arms: rounded shoulder caps, slightly bent arm shafts and wrist ends.
 for(const s of [-1,1]){
- box(toy,[s*.205,.43,0],[.36,.55,.38]);
- box(toy,[s*.205,.145,.055],[.36,.16,.43]);
+ const shoulder=cyl(toy,[s*.465,1.34,0],.155,.155,.17,24,white);shoulder.rotation.z=Math.PI/2;
+ const armShape=new THREE.Shape();armShape.moveTo(-.105,.22);armShape.quadraticCurveTo(-.105,.29,-.045,.31);armShape.lineTo(.045,.31);armShape.quadraticCurveTo(.105,.29,.105,.22);armShape.lineTo(.105,-.19);armShape.quadraticCurveTo(.105,-.27,.04,-.29);armShape.lineTo(-.04,-.29);armShape.quadraticCurveTo(-.105,-.27,-.105,-.19);armShape.closePath();
+ const armGeo=new THREE.ExtrudeGeometry(armShape,{depth:.25,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.025,bevelThickness:.025,curveSegments:5});
+ const arm=part(toy,armGeo,white,[s*.56,1.03,-.125]);arm.rotation.z=s===1?-.04:.04;
+ // Wrist collar and iconic C-shaped gripping hand, open toward the front.
+ cyl(toy,[s*.57,.735,0],.105,.105,.09,20,white);
+ const handShape=new THREE.Shape();
+ handShape.absarc(0,0,.135,Math.PI*.20,Math.PI*1.80,false);
+ const hole=new THREE.Path();hole.absarc(0,0,.073,Math.PI*1.80,Math.PI*.20,true);handShape.holes.push(hole);
+ const handGeo=new THREE.ExtrudeGeometry(handShape,{depth:.13,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.012,bevelThickness:.012,curveSegments:12});
+ part(toy,handGeo,white,[s*.57,.60,-.065]);
 }
-// A tiny neutral face print: two dots and a short smile, all dark grey.
-for(const s of [-1,1])part(toy,new THREE.CircleGeometry(.022,8),dark,[s*.115,1.98,.392]);
-const smile=new THREE.Mesh(new THREE.TorusGeometry(.105,.009,4,16,Math.PI),dark);smile.position.set(0,1.88,.394);smile.rotation.z=Math.PI;toy.add(smile);
-// Matte floor and soft, ordinary studio shadows.
+// Hip block and two separately articulated legs with moulded feet.
+box(toy,[0,.67,0],[.64,.20,.39]);
+for(const s of [-1,1]){
+ const legShape=new THREE.Shape();legShape.moveTo(-.16,.27);legShape.lineTo(.16,.27);legShape.lineTo(.16,-.12);legShape.quadraticCurveTo(.16,-.18,.22,-.18);legShape.lineTo(.22,-.29);legShape.lineTo(-.22,-.29);legShape.lineTo(-.22,-.18);legShape.quadraticCurveTo(-.16,-.18,-.16,-.12);legShape.closePath();
+ roundedPrism(toy,legShape,.39,.018,[s*.18,.39,-.195],white);
+}
+// Neutral printed face, kept very subtle on the otherwise blank white test figure.
+for(const s of [-1,1])part(toy,new THREE.CircleGeometry(.018,8),dark,[s*.115,2.00,.381]);
+const smile=new THREE.Mesh(new THREE.TorusGeometry(.075,.006,4,16,Math.PI),dark);smile.position.set(0,1.91,.382);smile.rotation.z=Math.PI;toy.add(smile);
+// Matte floor and a simple display plinth to make the contact shadow readable.
 const floor=part(scene,new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0x777b80}),[0,-.035,0]);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
-const base=part(scene,new THREE.CylinderGeometry(.72,.76,.10,24),new THREE.MeshLambertMaterial({color:0x555b62}),[0,-.02,0]);
+part(scene,new THREE.CylinderGeometry(.72,.76,.10,24),new THREE.MeshLambertMaterial({color:0x555b62}),[0,-.02,0]);
 let down=false,px=0,py=0,rot=0,tilt=0,dist=5.7,pointers=new Map(),pinchStart=0,pinchDist=dist;
 const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1){down=true;px=e.clientX;py=e.clientY}else if(pointers.size===2){down=false;const a=[...pointers.values()];pinchStart=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);pinchDist=dist}el.setPointerCapture(e.pointerId)});
