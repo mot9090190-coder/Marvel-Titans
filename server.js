@@ -100,7 +100,7 @@ io.on('connection', socket => {
     socket.to(code).volatile.emit('game:state', room.state);
   });
 
-  socket.on('game:chat', payload => {
+  socket.on('game:attack', payload => {\n    const code = socket.data.roomCode;\n    const room = rooms.get(code);\n    if (!room) return;\n    const targetId = clean(payload?.targetId, 32);\n    if (!targetId || targetId === socket.id || !room.state?.players?.some(p => p.id === targetId)) return;\n    const now = Date.now();\n    if (now - (socket.data.lastGameAttack || 0) < 120) return;\n    socket.data.lastGameAttack = now;\n    const dx = finite(payload?.dx), dz = finite(payload?.dz);\n    const length = Math.hypot(dx, dz) || 1;\n    io.to(code).emit('game:attack', { from: socket.id, targetId, dx: dx / length, dz: dz / length });\n  });\n\n  socket.on('game:chat', payload => {
     const code = socket.data.roomCode;
     const room = rooms.get(code);
     if (!room) return;
