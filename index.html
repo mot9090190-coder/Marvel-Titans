@@ -52,26 +52,40 @@ function makeSuitTexture(kind){
  }
  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;tex.needsUpdate=true;return tex;
 }
-function paintWithUV(mesh,kind,color){
+function paintTorso(mesh){
  const g=mesh.geometry.clone(),p=g.getAttribute('position');
  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
  for(let i=0;i<p.count;i++){minX=Math.min(minX,p.getX(i));maxX=Math.max(maxX,p.getX(i));minY=Math.min(minY,p.getY(i));maxY=Math.max(maxY,p.getY(i))}
- const w=Math.max(1e-6,maxX-minX),h=Math.max(1e-6,maxY-minY),uv=new Float32Array(p.count*2);
+ const w=maxX-minX,h=maxY-minY,uv=new Float32Array(p.count*2);
  for(let i=0;i<p.count;i++){uv[i*2]=(p.getX(i)-minX)/w;uv[i*2+1]=(p.getY(i)-minY)/h}
- g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();
- mesh.geometry=g;mesh.material=new THREE.MeshLambertMaterial({map:makeSuitTexture(kind),color:0xffffff,flatShading:true});
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2));mesh.geometry=g;
+ mesh.material=new THREE.MeshLambertMaterial({map:makeSuitTexture('torso'),flatShading:true});
+}
+function paintHead(mesh){
+ const g=mesh.geometry.clone(),p=g.getAttribute('position');
+ let minY=Infinity,maxY=-Infinity;
+ for(let i=0;i<p.count;i++){minY=Math.min(minY,p.getY(i));maxY=Math.max(maxY,p.getY(i))}
+ const h=maxY-minY,uv=new Float32Array(p.count*2);
+ // Cylindrical UVs: the face is centered once at the front (+Z), not duplicated
+ // across front/back as it was with the old flat XY projection.
+ for(let i=0;i<p.count;i++){
+  const u=(Math.atan2(p.getX(i),p.getZ(i))/(Math.PI*2)+.5+1)%1;
+  uv[i*2]=u;uv[i*2+1]=(p.getY(i)-minY)/h;
+ }
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2));mesh.geometry=g;
+ mesh.material=new THREE.MeshLambertMaterial({map:makeSuitTexture('head'),flatShading:true});
 }
 new GLTFLoader().load('/assets/lego_base_minifigure.glb',g=>{
  const model=g.scene;holder.add(model);
  const meshes=[];model.traverse(o=>{if(o.isMesh){meshes.push(o);o.castShadow=true;o.receiveShadow=true}});
  // Color the uploaded LEGO model by its actual geometry order:
  // torso, left arm, right arm, hips, left leg, right leg, left foot, right foot, head.
- const colors=[0xc91e2b,0xc91e2b,0xc91e2b,0x07539a,0x07539a,0x07539a,0xc91e2b,0xc91e2b,0xc91e2b];
+ const colors=[0xc91e2b,0xc91e2b,0xc91e2b,0xc91e2b,0x07539a,0x07539a,0xc91e2b,0xc91e2b,0xc91e2b];
  meshes.forEach((m,i)=>{m.material=new THREE.MeshLambertMaterial({color:colors[i]??0x07539a,flatShading:true});});
  // The GLB has no UV map. Generate UVs from each part's own vertices and paint directly
  // onto the torso and head surfaces; no floating planes, stickers, or added geometry.
- if(meshes[0])paintWithUV(meshes[0],'torso',0xc91e2b);
- if(meshes[8])paintWithUV(meshes[8],'head',0xc91e2b);
+ if(meshes[0])paintTorso(meshes[0]);
+ if(meshes[8])paintHead(meshes[8]);
  model.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const s=1.72/size.y;model.scale.setScalar(s);model.position.set(-center.x*s,-bounds.min.y*s+.08,-center.z*s);
