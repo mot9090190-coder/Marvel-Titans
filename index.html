@@ -28,7 +28,7 @@ button{border:1px solid #53627a;background:#263348;color:white;border-radius:12p
 <label class="field">Имя<input id="nickname" maxlength="16" value="Player"></label>
 </div>
 <div class="actions"><button class="primary" id="play">ИГРАТЬ С БОТАМИ</button><button id="create">СОЗДАТЬ КОМНАТУ</button></div>
-<div class="actions"><input id="roomcode" placeholder="Код комнаты" style="flex:2;min-width:0;background:#0d131d;color:white;border:1px solid #39465b;border-radius:10px;padding:12px"><button id="join">ВОЙТИ</button></div>
+<div class="actions"><input id="roomcode" maxlength="100" placeholder="Полный код комнаты" style="flex:2;min-width:0;background:#0d131d;color:white;border:1px solid #39465b;border-radius:10px;padding:12px"><button id="join">ВОЙТИ</button></div>
 <div class="note">Управление: левый мини-джойстик — движение; X — прыжок (удерживай для рывка); ○ левая рука; □ правая рука; △ захват / зацеп. На ПК: WASD, Space, J, K, E. Онлайн-комнаты используют бесплатную P2P-связь PeerJS; доступность зависит от сети и браузера.</div>
 </div></div>
 <div id="hud"><div class="top"><div class="pill" id="status">FuzzyJine 3D</div><div class="topright"><button id="chatToggle">ЧАТ</button><button id="leave">МЕНЮ</button></div></div><div id="toast">Удерживай позицию!</div><div id="chat"><div id="chatlog"></div><div id="chatrow"><input id="chatinput" maxlength="90" placeholder="Сообщение..."><button id="send">➤</button></div></div><div id="controls"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="pad"><div class="btn grab" data-act="grab">△</div><div class="btn left" data-act="left">○</div><div class="btn right" data-act="right">□</div><div class="btn jump" data-act="jump">×</div></div></div></div>
@@ -72,9 +72,8 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
  constraints.forEach(a=>world.addConstraint(new CANNON.PointToPointConstraint(a[0],a[2],a[1],a[3])));
  const p={name,color,x,z,isBot,id,root,torso,head,armL,armR,legL,legR,body,headB,armLB,armRB,legLB,legRB,alive:true,stun:0,team:isBot?Math.floor(Math.random()*2):0,brain:Math.random(),lastAttack:0};players.push(p);return p;
 }
-function syncPlayers(){for(const p of players){p.root.position.set(p.body.position.x,p.body.position.y,p.body.position.z);p.root.quaternion.set(p.body.quaternion.x,p.body.quaternion.y,p.body.quaternion.z,p.body.quaternion.w);
- p.head.position.set(0,.68,0);p.armL.position.set(-.48,.1,0);p.armR.position.set(.48,.1,0);p.legL.position.set(-.22,-.68,0);p.legR.position.set(.22,-.68,0);
- }}
+function syncPart(mesh,body,root){const inv=root.quaternion.clone().invert();const wp=tv(body.position.x,body.position.y,body.position.z).sub(root.position).applyQuaternion(inv);mesh.position.copy(wp);const q=new THREE.Quaternion(body.quaternion.x,body.quaternion.y,body.quaternion.z,body.quaternion.w);mesh.quaternion.copy(inv.multiply(q))}
+function syncPlayers(){for(const p of players){p.root.position.set(p.body.position.x,p.body.position.y,p.body.position.z);p.root.quaternion.set(p.body.quaternion.x,p.body.quaternion.y,p.body.quaternion.z,p.body.quaternion.w);syncPart(p.head,p.headB,p.root);syncPart(p.armL,p.armLB,p.root);syncPart(p.armR,p.armRB,p.root);syncPart(p.legL,p.legLB,p.root);syncPart(p.legR,p.legRB,p.root)}}
 function startGame(online=false){mode=$('mode').value;mapName=$('map').value;players=[];props=[];effects=[];grabbed=null;hook=null;allianceSaid=false;
  scene=new THREE.Scene();scene.background=new THREE.Color(mapName==='tower'?0x91b2d0:0x9eabb9);scene.fog=new THREE.Fog(scene.background,22,55);
  camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,120);camera.position.set(0,11,16);
@@ -102,7 +101,7 @@ function botThink(p,dt){if(!p.alive)return;const targets=players.filter(q=>q!==p
  p.body.applyForce(v(dx/d*17,0,dz/d*17),p.body.position);
  if(d<1.5&&Math.random()<dt*1.6)attack(p,Math.random()<.5?'left':'right');
  if(p.stun>0)p.stun-=dt;
- if(players.filter(q=>q.alive).length===2&&!allianceSaid&&mode!=='gang'){allianceSaid=true;log(p.name+': Эй, нас двое осталось. Давай объединимся?');say('Бот предлагает временный союз!');}
+ if(players.filter(q=>q.alive).length===2&&!allianceSaid&&mode!=='gang'){allianceSaid=true;const speaker=players.find(q=>q.isBot&&q.alive);if(speaker){log(speaker.name+': Эй, нас двое осталось. Давай объединимся?');say(speaker.name+' предлагает временный союз!')}}
 }
 function updatePlayer(dt){if(!localPlayer?.alive)return;const p=localPlayer;let x=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=stick.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=actions.jump||keys.Space?34:20;p.body.applyForce(v(x*speed,0,z*speed),p.body.position);
  if((actions.jump||keys.Space)&&p.body.position.y<1.8)p.body.applyImpulse(v(x*1.5,8,z*1.5),p.body.position);
@@ -120,7 +119,7 @@ function animate(){if(!started)return;requestAnimationFrame(animate);const dt=Ma
 }
 function endGame(){started=false;if(peer){peer.destroy();peer=null}connections=[];$('hud').style.display='none';$('menu').style.display='flex';$('controls').style.display='none';$('game').replaceChildren();$('roomcode').value='';}
 function sendNet(data){for(const c of connections)if(c.open)c.send(data)}
-function setupPeer(create){if(typeof window.Peer==='undefined')return;peer=new window.Peer();peer.on('open',id=>{if(create){roomId=id.slice(0,7).toUpperCase();$('roomcode').value=roomId;say('Комната: '+roomId);log('Комната создана. Отправь код другу.')}else{const c=peer.connect(roomId,{reliable:true});wire(c);startGame(true)}});peer.on('connection',c=>{wire(c);if(!started)startGame(true)});peer.on('error',e=>{say('Ошибка онлайна: '+e.type);log('P2P: '+e.type)})}
+function setupPeer(create){if(typeof window.Peer==='undefined')return;peer=new window.Peer();peer.on('open',id=>{if(create){roomId=id;$('roomcode').value=roomId;say('Комната: '+roomId);log('Комната создана. Отправь код другу.')}else{const c=peer.connect(roomId,{reliable:true});wire(c);startGame(true)}});peer.on('connection',c=>{wire(c);if(!started)startGame(true)});peer.on('error',e=>{say('Ошибка онлайна: '+e.type);log('P2P: '+e.type)})}
 function wire(c){connections.push(c);c.on('open',()=>{c.send({type:'hello',name:$('nickname').value,color:0x65c7a1})});c.on('data',d=>{if(d.type==='chat')log(d.name+': '+d.text);if(d.type==='state'&&localPlayer){/* remote snapshot interpolation is handled in the online sync layer */}});c.on('close',()=>log('Игрок отключился'))}
 $('play').onclick=()=>startGame(false);
 $('create').onclick=()=>{if(!window.Peer){loadPeer().then(()=>{setupPeer(true);startGame(true)})}else{setupPeer(true);startGame(true)}};
