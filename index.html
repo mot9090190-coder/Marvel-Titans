@@ -359,12 +359,10 @@ function recoverRagdoll(p,dt){
    applyUprightTorque(p.body,115,25);
    applyUprightTorque(p.pelvis,95,21);
    for(const leg of p.legs){applyUprightTorque(leg.upper.body,24,9);applyUprightTorque(leg.lower.body,12,6)}
-   p.recoveryPulse=(p.recoveryPulse||0)+dt;
-   if(p.recoveryPulse>.24&&(lowBody||lowPelvis)){
-    if(p.body.velocity.y<1.5)p.body.applyImpulse(v(0,1.35,0),p.body.position);
-    if(p.pelvis.velocity.y<1.5)p.pelvis.applyImpulse(v(0,.85,0),p.pelvis.position);
-    p.recoveryPulse=0;
-   }
+   const bodyLift=Math.max(0,Math.min(170,4.2*14+(1.44-p.body.position.y)*150-p.body.velocity.y*30));
+   const pelvisLift=Math.max(0,Math.min(90,1.5*14+(.97-p.pelvis.position.y)*110-p.pelvis.velocity.y*24));
+   p.body.applyForce(v(0,bodyLift,0),p.body.position);
+   p.pelvis.applyForce(v(0,pelvisLift,0),p.pelvis.position);
   }
   return;
  }
