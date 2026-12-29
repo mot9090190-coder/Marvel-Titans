@@ -19,6 +19,10 @@ app.get('/api/status', (_req, res) => res.json({ online: true, rooms: rooms.size
 const rooms = new Map();
 const histories = new Map();
 const rate = new Map();
+let globalAiLast = 0;
+let aiWindowStart = Date.now();
+let aiCallsThisHour = 0;
+const AI_HOURLY_LIMIT = 80;
 const BOT_NAMES = ['Bumble', 'Noodle', 'Pogo', 'Mango', 'Wobble', 'Tiko', 'Bop'];
 const clean = (v, n = 24) => String(v ?? '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n);
 const roomCode = () => crypto.randomBytes(3).toString('hex').toUpperCase();
@@ -102,8 +106,13 @@ io.on('connection', socket => {
     if (!room) return ack({ ok: false, error: 'Сначала войди в комнату.' });
     const now = Date.now();
     const last = rate.get(socket.id) || 0;
-    if (now - last < 4500) return ack({ ok: false, error: 'Боты отвечают не чаще одного раза в несколько секунд.' });
+    if (now - last < 6000) return ack({ ok: false, error: 'Подожди несколько секунд перед следующим сообщением боту.' });
+    if (now - globalAiLast < 1800) return ack({ ok: false, error: 'Сейчас другой игрок общается с ботом. Попробуй чуть позже.' });
+    if (now - aiWindowStart >= 60 * 60 * 1000) { aiWindowStart = now; aiCallsThisHour = 0; }
+    if (aiCallsThisHour >= AI_HOURLY_LIMIT) return ack({ ok: false, error: 'Лимит общения с ботами на этот час исчерпан.' });
     rate.set(socket.id, now);
+    globalAiLast = now;
+    aiCallsThisHour++;
     const message = clean(payload?.text, 300);
     if (!message) return ack({ ok: false, error: 'Пустое сообщение.' });
     if (!process.env.DEEPSEEK_API_KEY) return ack({ ok: false, error: 'ИИ временно не подключён: владелец должен добавить DEEPSEEK_API_KEY в Render.' });
