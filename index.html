@@ -16,39 +16,39 @@ const fill=new THREE.DirectionalLight(0x789bd8,.48);fill.position.set(4,2,3);sce
 const rim=new THREE.DirectionalLight(0x5279c4,.75);rim.position.set(2,3,-4);scene.add(rim);
 const mat=(c,r=.48)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0});
 const red=mat(0xc91c2c,.38),redDark=mat(0x50101b,.52),blue=mat(0x164a91,.4),blueLine=mat(0x2469b9,.36),black=mat(0x10151e,.43),white=mat(0xf2f4f6,.3);
-const toy=new THREE.Group();scene.add(toy);
+const toy=new THREE.Group();toy.scale.setScalar(.84);scene.add(toy);
 function ball(parent,m,p,s,seg=24){const o=new THREE.Mesh(new THREE.SphereGeometry(1,seg,Math.max(12,seg>>1)),m);o.position.set(...p);o.scale.set(...s);parent.add(o);return o}
 function tube(parent,pts,r,m,steps=18){const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,steps,r,5,false),m);parent.add(mesh);return mesh}
 function rod(parent,m,a,b,r1,r2=r1){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),12,1),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(o);return o}
 // Single uninterrupted torso silhouette; no separate chest plate or cut-looking waist.
-const torsoProfile=[new THREE.Vector2(.18,-.34),new THREE.Vector2(.27,-.29),new THREE.Vector2(.30,-.12),new THREE.Vector2(.34,.12),new THREE.Vector2(.32,.31),new THREE.Vector2(.25,.39),new THREE.Vector2(.16,.40)];
-const torsoGeo=new THREE.LatheGeometry(torsoProfile,28);torsoGeo.computeVertexNormals();
-const torso=new THREE.Mesh(torsoGeo,red);torso.scale.set(1.05,1,.82);torso.position.y=.91;toy.add(torso);
+const torsoProfile=[new THREE.Vector2(.18,-.38),new THREE.Vector2(.27,-.32),new THREE.Vector2(.31,-.12),new THREE.Vector2(.36,.12),new THREE.Vector2(.34,.32),new THREE.Vector2(.27,.42),new THREE.Vector2(.16,.43)];
+const torsoGeo=new THREE.LatheGeometry(torsoProfile,32);torsoGeo.computeVertexNormals();
+const torso=new THREE.Mesh(torsoGeo,red);torso.scale.set(1.02,1.08,.84);torso.position.y=.91;toy.add(torso);
 // Blue suit panels and clean piping follow the torso sides as narrow curved strips.
 for(const s of [-1,1]){
  tube(toy,[[s*.20,1.27,.255],[s*.29,1.16,.265],[s*.30,1.00,.272],[s*.28,.82,.26],[s*.23,.63,.22]],.034,blue,20);
  tube(toy,[[s*.27,1.26,.245],[s*.34,1.12,.25],[s*.34,.91,.24],[s*.30,.72,.21]],.012,blueLine,16);
 }
 // Large but shaped mask: slightly wider than tall, not a perfect ball.
-ball(toy,red,[0,1.91,0],[.59,.62,.51],32);
+ball(toy,red,[0,1.86,0],[.475,.51,.43],32);
 // Web pattern is sparse, fine, dark and follows the mask surface.
 const webMat=mat(0x741522,.58);
 for(let s of [-1,1]){
  for(let k=0;k<3;k++){
-  const x=s*(.12+k*.105),pts=[];
-  for(let j=0;j<=6;j++){const y=1.62+j*.095;const nx=x/.60,ny=(y-1.91)/.63;const z=.51*Math.sqrt(Math.max(.08,1-nx*nx-ny*ny))+.004;pts.push([x,y,z]);}
+  const x=s*(.10+k*.085),pts=[];
+  for(let j=0;j<=6;j++){const y=1.40+j*.078;const nx=x/.49,ny=(y-1.86)/.52;const z=.43*Math.sqrt(Math.max(.08,1-nx*nx-ny*ny))+.004;pts.push([x,y,z]);}
   tube(toy,pts,.0045,webMat,12);
  }
 }
 for(let j=0;j<4;j++){
- const y=1.69+j*.135,pts=[];
- for(let k=0;k<=10;k++){const x=-.43+k*.086,nx=x/.60,ny=(y-1.91)/.63;const z=.51*Math.sqrt(Math.max(.08,1-nx*nx-ny*ny))+.006;pts.push([x,y,z]);}
+ const y=1.57+j*.105,pts=[];
+ for(let k=0;k<=10;k++){const x=-.35+k*.07,nx=x/.49,ny=(y-1.86)/.52;const z=.43*Math.sqrt(Math.max(.08,1-nx*nx-ny*ny))+.006;pts.push([x,y,z]);}
  tube(toy,pts,.0045,webMat,16);
 }
 // Proper Spider-Man eye lenses: angular, tapered, outlined; deliberately no pupils.
 function eye(points,z,material){const sh=new THREE.Shape();sh.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)sh.lineTo(points[i][0],points[i][1]);sh.closePath();const g=new THREE.ShapeGeometry(sh,12);const o=new THREE.Mesh(g,material);o.position.z=z;toy.add(o)}
 for(const s of [-1,1]){
- const outer=[[s*.055,2.055],[s*.19,2.12],[s*.43,2.045],[s*.35,1.86],[s*.23,1.82],[s*.105,1.91]];
+ const outer=[[s*.045,1.965],[s*.155,2.015],[s*.355,1.955],[s*.29,1.805],[s*.19,1.775],[s*.085,1.835]];
  eye(outer,.468,black);
  const inner=outer.map(([x,y])=>[x*.91,y>2?y-.012:y+.012]);eye(inner,.476,white);
 }
@@ -59,8 +59,8 @@ for(const s of [-1,1]){
 }
 // Short blue legs and compact red boots.
 for(const s of [-1,1]){
- rod(toy,blue,[s*.17,.64,0],[s*.19,.30,.01],.125,.105);
- ball(toy,red,[s*.20,.19,.10],[.17,.13,.23],20);
+ rod(toy,blue,[s*.17,.62,0],[s*.19,.29,.01],.115,.095);
+ ball(toy,red,[s*.20,.18,.10],[.145,.11,.20],20);
 }
 // Small raised chest spider mark.
 ball(toy,black,[0,1.12,.279],[.025,.07,.014],14);
