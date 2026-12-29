@@ -37,7 +37,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
 import { io } from 'https://cdn.socket.io/4.8.1/socket.io.esm.min.js';
 let scene,camera,renderer,world,clock,players=[],props=[],effects=[],peer=null,connections=[],socket=null,host=false,roomId='',localPlayer=null,started=false,mode='melee',mapName='lifts',keys={},actions={left:false,right:false,jump:false,grab:false},stick={x:0,y:0},grabbed=null,hook=null,roundTime=0,allianceSaid=false,networkClock=0,remotePlayers=new Map();
-const $=id=>document.getElementById(id),v=(x,y,z)=>new CANNON.Vec3(x,y,z),tv=(x,y,z)=>new THREE.Vector3(x,y,z);
+const $=id=>document.getElementById(id),v=(x,y,z)=>new CANNON.Vec3(x,y,z),tv=(x,y,z)=>new THREE.Vector3(x,y,z);const netQ=new THREE.Quaternion(),netTargetQ=new THREE.Quaternion();
 function say(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>$('toast').style.display='none',2600)}
 function log(t){const box=$('chatlog');const d=document.createElement('div');d.textContent=t;box.append(d);while(box.childElementCount>80)box.firstElementChild.remove();box.scrollTop=box.scrollHeight}
 function mat(color,rough=.8){return new THREE.MeshStandardMaterial({color,roughness:rough})}
@@ -89,7 +89,7 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
  const pelvis=new CANNON.Body({mass:1.5,position:v(x,.87,z),linearDamping:.16,angularDamping:.55,shape:new CANNON.Box(v(.24,.15,.17))});world.addBody(pelvis);p.pelvis=pelvis;p.rigBodies.push(pelvis);p.rigMeshes.push({mesh:pelvisMesh,body:pelvis});
  const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.255,18,14),mat(0xf0c7a2));headMesh.castShadow=true;scene.add(headMesh);
  const headB=new CANNON.Body({mass:.65,position:v(x,2.02,z),linearDamping:.13,angularDamping:.4,shape:new CANNON.Sphere(.255)});world.addBody(headB);p.headB=headB;p.head=headMesh;p.rigBodies.push(headB);p.rigMeshes.push({mesh:headMesh,body:headB});
- p.arms=[];p.legs=[];
+ p.arms=[];p.legs=[];p.armMotors=[];p.legMotors=[];
  for(const side of [-1,1]){
   const upperArm=makeSegment(x+side*.53,1.22,z,.145,.27,.48,color),lowerArm=makeSegment(x+side*.58,.77,z,.13,.25,.38,color);
   const upperLeg=makeSegment(x+side*.19,.57,z,.17,.31,.9,0x303b4b),lowerLeg=makeSegment(x+side*.19,.13,z,.145,.29,.72,0x303b4b);
@@ -99,9 +99,9 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
   for(const part of [upperArm,lowerArm,upperLeg,lowerLeg]){p.rigBodies.push(part.body);p.rigMeshes.push(part)}
   p.rigBodies.push(foot);p.rigMeshes.push({mesh:footMesh,body:foot});
   addJoint(p,torso,upperArm.body,'cone',v(side*.34,.24,0),v(0,.17,0),Math.PI/2.5);
-  addJoint(p,upperArm.body,lowerArm.body,'hinge',v(0,-.18,0),v(0,.18,0));
+  const armHinge=addJoint(p,upperArm.body,lowerArm.body,'hinge',v(0,-.18,0),v(0,.18,0));armHinge.enableMotor();armHinge.setMotorMaxForce(.55);p.armMotors.push(armHinge);
   addJoint(p,pelvis,upperLeg.body,'cone',v(side*.16,-.08,0),v(0,.19,0),Math.PI/2.8);
-  addJoint(p,upperLeg.body,lowerLeg.body,'hinge',v(0,-.2,0),v(0,.2,0));
+  const legHinge=addJoint(p,upperLeg.body,lowerLeg.body,'hinge',v(0,-.2,0),v(0,.2,0));legHinge.enableMotor();legHinge.setMotorMaxForce(1.4);p.legMotors.push(legHinge);
   addJoint(p,lowerLeg.body,foot,'cone',v(0,-.19,0),v(0,.05,.05),Math.PI/5);
  }
  addJoint(p,torso,headB,'cone',v(0,.39,0),v(0,-.23,0),Math.PI/5);
@@ -114,7 +114,8 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
 function syncPlayers(){for(const p of players){for(const part of p.rigMeshes){part.mesh.position.set(part.body.position.x,part.body.position.y,part.body.position.z);part.mesh.quaternion.set(part.body.quaternion.x,part.body.quaternion.y,part.body.quaternion.z,part.body.quaternion.w)}p.root.position.set(p.body.position.x,p.body.position.y,p.body.position.z);p.root.quaternion.set(p.body.quaternion.x,p.body.quaternion.y,p.body.quaternion.z,p.body.quaternion.w)}}
 function removePlayerRig(p){if(!p)return;for(const c of p.constraints||[])world.removeConstraint(c);for(const b of p.rigBodies||[p.body,p.headB])world.removeBody(b);for(const part of p.rigMeshes||[])scene.remove(part.mesh);scene.remove(p.root);}
 function animateLocomotion(p,dx,dz,dt,intensity=1){
- const speed=Math.hypot(dx,dz);if(!speed||!p?.alive)return;
+ const speed=Math.hypot(dx,dz);if(!p?.alive)return;
+ if(speed<.05){for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}
  p.walkPhase=(p.walkPhase||0)+dt*(intensity>1?13:8);
  const swing=Math.sin(p.walkPhase)*Math.min(1,speed)*intensity;
  const axis=tv(1,0,0).applyQuaternion(p.root.quaternion);
@@ -122,13 +123,15 @@ function animateLocomotion(p,dx,dz,dt,intensity=1){
  p.legs[0].upper.body.applyTorque(torque);p.legs[1].upper.body.applyTorque(v(-torque.x,-torque.y,-torque.z));
  p.arms[0].upper.body.applyTorque(v(-torque.x*.65,-torque.y*.65,-torque.z*.65));
  p.arms[1].upper.body.applyTorque(v(torque.x*.65,torque.y*.65,torque.z*.65));
+ p.legMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(1.4);m.setMotorSpeed((i===0?1:-1)*swing*2.8)});
+ p.armMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(.55);m.setMotorSpeed((i===0?-1:1)*swing*1.8)});
 }
 function startGame(online=false){mode=$('mode').value;mapName=$('map').value;players=[];props=[];effects=[];grabbed=null;hook=null;allianceSaid=false;remotePlayers.clear();
  scene=new THREE.Scene();scene.background=new THREE.Color(mapName==='tower'?0x91b2d0:0x9eabb9);scene.fog=new THREE.Fog(scene.background,22,55);
  camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,120);camera.position.set(0,11,16);
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('game').replaceChildren(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xffffff,0x586273,1.8));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-7,14,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
- world=new CANNON.World({gravity:v(0,-18,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=8;world.defaultContactMaterial.friction=.55;world.defaultContactMaterial.restitution=.05;clock=new THREE.Clock();
+ world=new CANNON.World({gravity:v(0,-18,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=12;world.defaultContactMaterial.friction=.55;world.defaultContactMaterial.restitution=.05;clock=new THREE.Clock();
  buildMap();buildArenaDetail();localPlayer=makePlayer($('nickname').value||'Player',0x3989e8,0,0,false,socket?.id||'local');
  const count=online?(host?Number($('bots').value):0):Number($('bots').value);for(let i=0;i<count;i++)makePlayer(['Bumble','Noodle','Pogo','Mango','Wobble','Tiko','Bop'][i%7],[0xf0784e,0x9b79db,0xe0b64b,0x50b58a,0xe16f9b,0x70b7c4,0xa5a9b1][i%7],(Math.random()-.5)*8,(Math.random()-.5)*6,true,'bot'+i);
  started=true;$('menu').style.display='none';$('hud').style.display='block';$('controls').style.display='block';$('chat').style.display='block';$('status').textContent=mode.toUpperCase()+' · '+mapName.toUpperCase();say('Раунд начался!');
@@ -145,14 +148,13 @@ function grab(p){if(grabbed){if(grabbed.owner===p){world.removeConstraint(grabbe
  for(const q of players){if(q!==p&&q.alive){const n=p.body.position.distanceTo(q.body.position);if(n<d){d=n;best=q.body}}}
  if(best){const c=new CANNON.PointToPointConstraint(p.body,v(0,.25,-.5),best,v(0,0,0));world.addConstraint(c);grabbed={owner:p,body:best,constraint:c};say('Захват! Нажми △ ещё раз, чтобы отпустить')}
 }
-function botThink(p,dt){if(!p.alive)return;const targets=players.filter(q=>q!==p&&q.alive);if(!targets.length)return;
+function botThink(p,dt){if(!p.alive)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);return}const targets=players.filter(q=>q!==p&&q.alive);if(!targets.length)return;
  const target=targets.sort((a,b)=>p.body.position.distanceTo(a.body.position)-p.body.position.distanceTo(b.body.position))[0];const dx=target.body.position.x-p.body.position.x,dz=target.body.position.z-p.body.position.z,d=Math.hypot(dx,dz)||1;
  p.body.applyForce(v(dx/d*17,0,dz/d*17),p.body.position);animateLocomotion(p,dx/d,dz/d,dt);
  if(d<1.5&&Math.random()<dt*1.6)attack(p,Math.random()<.5?'left':'right');
- if(p.stun>0)p.stun-=dt;
  if(players.filter(q=>q.alive).length===2&&!allianceSaid&&mode!=='gang'){allianceSaid=true;say('Последние два игрока на арене!');}
 }
-function updatePlayer(dt){if(!localPlayer?.alive)return;const p=localPlayer;let x=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=stick.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=actions.jump||keys.Space?34:20;p.body.applyForce(v(x*speed,0,z*speed),p.body.position);animateLocomotion(p,x,z,dt,actions.jump||keys.Space?1.4:1);
+function updatePlayer(dt){if(!localPlayer?.alive)return;const p=localPlayer;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);return}let x=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=stick.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=actions.jump||keys.Space?34:20;p.body.applyForce(v(x*speed,0,z*speed),p.body.position);animateLocomotion(p,x,z,dt,actions.jump||keys.Space?1.4:1);
  if((actions.jump||keys.Space)&&p.body.position.y<1.8)p.body.applyImpulse(v(x*1.5,8,z*1.5),p.body.position);
  if(actions.left||keys.KeyJ){attack(p,'left');actions.left=false}if(actions.right||keys.KeyK){attack(p,'right');actions.right=false}if(actions.grab||keys.KeyE){grab(p);actions.grab=false}
  if(hook){const d=hook.distanceTo(p.body.position);if(d<1.1)hook=null;else p.body.applyForce(v((hook.x-p.body.position.x)*12,Math.max(0,(hook.y-p.body.position.y))*15,(hook.z-p.body.position.z)*12),p.body.position)}
@@ -168,7 +170,7 @@ function animate(){if(!started)return;requestAnimationFrame(animate);const dt=Ma
 }
 function endGame(){started=false;if(socket){socket.disconnect();socket=null}remotePlayers.clear();connections=[];$('hud').style.display='none';$('menu').style.display='flex';$('controls').style.display='none';$('game').replaceChildren();$('roomcode').value='';}
 function applyNetworkState(state){if(!started||!Array.isArray(state?.players))return;const seen=new Set();for(const data of state.players){if(!data.id||data.id===socket?.id)continue;seen.add(data.id);let p=remotePlayers.get(data.id);if(!p){p=makePlayer(data.name||'Player',data.color||0x65c7a1,data.x||0,data.z||0,Boolean(data.bot),data.id);p.remote=true;remotePlayers.set(data.id,p)}p.name=data.name||p.name;p.alive=data.alive!==false;if(!p.alive){if(!p.removed){removePlayerRig(p);p.removed=true}continue}if(p.removed)continue;for(const b of p.rigBodies){b.type=CANNON.Body.KINEMATIC;b.mass=0;b.updateMassProperties();b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0)}if(Array.isArray(data.rig)&&data.rig.length){p.netTargets=data.rig.slice(0,p.rigBodies.length)}else{p.netTargets=[{x:data.x||0,y:data.y||1,z:data.z||0,qx:data.qx||0,qy:data.qy||0,qz:data.qz||0,qw:data.qw||1}]}}for(const [id,p] of remotePlayers){if(!seen.has(id)){p.alive=false;if(!p.removed)removePlayerRig(p);p.removed=true;players=players.filter(x=>x!==p);remotePlayers.delete(id)}}}
-function updateRemoteRigs(dt){const alpha=1-Math.exp(-dt*24);for(const p of remotePlayers.values()){if(!p.alive||!p.netTargets)continue;for(let i=0;i<Math.min(p.netTargets.length,p.rigBodies.length);i++){const b=p.rigBodies[i],t=p.netTargets[i];if(!b||!t)continue;b.position.x+=(t.x-b.position.x)*alpha;b.position.y+=(t.y-b.position.y)*alpha;b.position.z+=(t.z-b.position.z)*alpha;b.quaternion.set(t.qx||0,t.qy||0,t.qz||0,t.qw||1);b.aabbNeedsUpdate=true;b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0)}}}
+function updateRemoteRigs(dt){const alpha=1-Math.exp(-dt*24);for(const p of remotePlayers.values()){if(!p.alive||!p.netTargets)continue;for(let i=0;i<Math.min(p.netTargets.length,p.rigBodies.length);i++){const b=p.rigBodies[i],t=p.netTargets[i];if(!b||!t)continue;b.position.x+=(t.x-b.position.x)*alpha;b.position.y+=(t.y-b.position.y)*alpha;b.position.z+=(t.z-b.position.z)*alpha;netQ.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w);netTargetQ.set(t.qx||0,t.qy||0,t.qz||0,t.qw||1);netQ.slerp(netTargetQ,alpha);b.quaternion.set(netQ.x,netQ.y,netQ.z,netQ.w);b.aabbNeedsUpdate=true;b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0)}}}
 function connectRoom(create){socket=io({transports:['websocket','polling'],reconnection:true,timeout:12000});socket.on('connect',()=>{const event=create?'game:create':'game:join';socket.emit(event,{code:roomId,name:$('nickname').value||'Player'},result=>{if(!result?.ok){say(result?.error||'Не удалось подключиться');socket.disconnect();socket=null;return}roomId=result.code;host=result.hostId===socket.id;$('roomcode').value=roomId;startGame(true);say(host?'Комната создана. Код можно отправить друзьям.':'Подключение к комнате выполнено.');if(result.state)applyNetworkState(result.state);})});socket.on('connect_error',()=>say('Не удалось подключиться к серверу. Проверь, что новая версия опубликована.'));socket.on('game:state',applyNetworkState);socket.on('game:chat',m=>log((m.name||'Игрок')+': '+m.text));socket.on('game:player-joined',p=>say((p.name||'Игрок')+' вошёл в комнату.'));socket.on('game:player-left',p=>{if(p?.id){const gone=remotePlayers.get(p.id);if(gone){gone.alive=false;gone.root.visible=false;removePlayerRig(gone);players=players.filter(x=>x!==gone);remotePlayers.delete(p.id)}}say('Игрок вышел из комнаты.')}});socket.on('game:host',h=>{host=h.hostId===socket.id;say(host?'Ты теперь ведущий комнаты':'Ведущий комнаты сменился')})}
 $('play').onclick=()=>{host=false;startGame(false)};
 $('create').onclick=()=>{host=true;connectRoom(true)};
