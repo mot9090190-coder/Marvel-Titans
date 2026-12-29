@@ -90,7 +90,8 @@ io.on('connection', socket => {
     const players = payload.players.slice(0, 16).map(p => ({
       id: clean(p.id, 32), name: clean(p.name, 16), x: finite(p.x), y: finite(p.y), z: finite(p.z),
       qx: finite(p.qx), qy: finite(p.qy), qz: finite(p.qz), qw: finite(p.qw), alive: p.alive !== false,
-      bot: Boolean(p.bot), color: Math.max(0, Math.min(0xffffff, Number(p.color) || 0x888888))
+      bot: Boolean(p.bot), color: Math.max(0, Math.min(0xffffff, Number(p.color) || 0x888888)),
+      rig: Array.isArray(p.rig) ? p.rig.slice(0, 16).map(r => ({ x: finite(r.x), y: finite(r.y), z: finite(r.z), qx: finite(r.qx), qy: finite(r.qy), qz: finite(r.qz), qw: finite(r.qw) })) : []
     }));
     room.snapshots.set(socket.id, players);
     const combined = new Map();
