@@ -111,7 +111,7 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
  const headB=new CANNON.Body({mass:.65,position:v(x,2.02,z),linearDamping:.13,angularDamping:.4,shape:new CANNON.Sphere(.255)});world.addBody(headB);p.headB=headB;p.head=headMesh;p.rigBodies.push(headB);p.rigMeshes.push({mesh:headMesh,body:headB});
  p.arms=[];p.legs=[];p.armMotors=[];p.legMotors=[];
  for(const side of [-1,1]){
-  const upperArm=makeSegment(x+side*.53,1.22,z,.145,.27,.48,color),lowerArm=makeSegment(x+side*.58,.77,z,.13,.25,.38,color);
+  const upperArm=makeSegment(x+side*.53,1.41,z,.145,.27,.48,color),lowerArm=makeSegment(x+side*.58,.96,z,.13,.25,.38,color);
   detail(upperArm.mesh,new THREE.SphereGeometry(.16,12,8),0x34465e,0,.13,0,.6);detail(lowerArm.mesh,new THREE.CylinderGeometry(.135,.135,.075,12),0xe0ad4c,0,.12,0,.5);
   const upperLeg=makeSegment(x+side*.19,.57,z,.17,.31,.9,0x303b4b),lowerLeg=makeSegment(x+side*.19,.13,z,.145,.29,.72,0x303b4b);detail(upperLeg.mesh,new THREE.SphereGeometry(.16,12,8),0x536177,0,-.08,-.025,.65);
   const footMesh=new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.38),mat(0x252e3b));footMesh.castShadow=true;scene.add(footMesh);detail(footMesh,new THREE.BoxGeometry(.22,.075,.12),0x46556a,0,.045,-.15,.5);
@@ -119,11 +119,11 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
   p.arms.push({upper:upperArm,lower:lowerArm});p.legs.push({upper:upperLeg,lower:lowerLeg,foot:{mesh:footMesh,body:foot}});
   for(const part of [upperArm,lowerArm,upperLeg,lowerLeg]){p.rigBodies.push(part.body);p.rigMeshes.push(part)}
   p.rigBodies.push(foot);p.rigMeshes.push({mesh:footMesh,body:foot});
-  addJoint(p,torso,upperArm.body,'cone',v(side*.34,.24,0),v(0,.17,0),Math.PI/2.5);
-  const armHinge=addJoint(p,upperArm.body,lowerArm.body,'hinge',v(0,-.18,0),v(0,.18,0));armHinge.enableMotor();armHinge.setMotorMaxForce(.55);p.armMotors.push(armHinge);
-  addJoint(p,pelvis,upperLeg.body,'cone',v(side*.16,-.08,0),v(0,.19,0),Math.PI/2.8);
-  const legHinge=addJoint(p,upperLeg.body,lowerLeg.body,'hinge',v(0,-.2,0),v(0,.2,0));legHinge.enableMotor();legHinge.setMotorMaxForce(1.4);p.legMotors.push(legHinge);
-  addJoint(p,lowerLeg.body,foot,'cone',v(0,-.19,0),v(0,.05,.05),Math.PI/5);
+  addJoint(p,torso,upperArm.body,'cone',v(side*.34,.24,0),v(-side*.19,.17,0),Math.PI/2.5);
+  const armHinge=addJoint(p,upperArm.body,lowerArm.body,'hinge',v(side*.05,-.27,0),v(0,.18,0));armHinge.enableMotor();armHinge.setMotorMaxForce(.55);p.armMotors.push(armHinge);
+  addJoint(p,pelvis,upperLeg.body,'cone',v(side*.16,-.08,0),v(-side*.03,.22,0),Math.PI/2.8);
+  const legHinge=addJoint(p,upperLeg.body,lowerLeg.body,'hinge',v(0,-.2,0),v(0,.24,0));legHinge.enableMotor();legHinge.setMotorMaxForce(1.4);p.legMotors.push(legHinge);
+  addJoint(p,lowerLeg.body,foot,'cone',v(0,-.065,0),v(0,.05,.05),Math.PI/5);
  }
  addJoint(p,torso,headB,'cone',v(0,.39,0),v(0,-.23,0),Math.PI/5);
  addJoint(p,torso,pelvis,'cone',v(0,-.36,0),v(0,.15,0),Math.PI/7);
