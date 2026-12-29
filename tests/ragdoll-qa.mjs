@@ -37,7 +37,10 @@ try {
   await page.waitForFunction(() => {
     const s = window.__FUZZY_QA__?.state();
     return s && s.upY > 0.78 && s.bodyY > 1.04 && s.pelvisY > 0.64 && !s.recovering;
-  }, null, { timeout: 15000 });
+  }, null, { timeout: 15000 }).catch(async error => {
+    const state = await page.evaluate(() => window.__FUZZY_QA__.state());
+    throw new Error(error.message + ' Recovery state: ' + JSON.stringify(state));
+  });
 
   await page.evaluate(() => window.__FUZZY_QA__.forceBotDown());
   await page.waitForFunction(() => {
