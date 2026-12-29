@@ -20,50 +20,63 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshLamber
 const plinth=new THREE.Mesh(new THREE.CylinderGeometry(.70,.74,.10,32),new THREE.MeshLambertMaterial({color:0x555b62}));plinth.position.y=.005;plinth.receiveShadow=true;plinth.castShadow=true;scene.add(plinth);
 const holder=new THREE.Group();scene.add(holder);
 let rot=0,tilt=0,dist=5.4,down=false,px=0,py=0,pointers=new Map(),pinchStart=0,pinchDist=dist;
-function makePrint(kind,w,h){
- const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.clearRect(0,0,512,512);
+function makeSuitTexture(kind){
+ const c=document.createElement('canvas');c.width=1024;c.height=1024;
+ const x=c.getContext('2d');
+ x.fillStyle='#c91e2b';x.fillRect(0,0,1024,1024);
  x.lineCap='round';x.lineJoin='round';
  if(kind==='head'){
-  x.strokeStyle='#17191d';x.lineWidth=5;
-  for(let a=0;a<8;a++){const q=a*Math.PI/4;x.beginPath();x.moveTo(256,256);x.lineTo(256+Math.cos(q)*300,256+Math.sin(q)*300);x.stroke()}
-  for(let r=65;r<330;r+=58){x.beginPath();x.arc(256,256,r,-Math.PI*.95,Math.PI*.95);x.stroke()}
-  for(const s of [-1,1]){x.save();x.translate(256+s*105,265);x.rotate(s*.16);x.fillStyle='#fff';x.strokeStyle='#15171a';x.lineWidth=9;x.beginPath();x.moveTo(-58,-38);x.quadraticCurveTo(0,-70,58,-38);x.lineTo(43,38);x.quadraticCurveTo(0,57,-43,38);x.closePath();x.fill();x.stroke();x.restore()}
+  x.strokeStyle='#68131b';x.lineWidth=10;
+  for(let a=0;a<8;a++){const q=a*Math.PI/4;x.beginPath();x.moveTo(512,512);x.lineTo(512+Math.cos(q)*760,512+Math.sin(q)*760);x.stroke()}
+  for(let r=125;r<780;r+=125){x.beginPath();x.ellipse(512,512,r,r*.92,0,0,Math.PI*2);x.stroke()}
+  for(const side of [-1,1]){
+   x.save();x.translate(512+side*205,535);x.rotate(side*.12);
+   x.fillStyle='#f4f4ed';x.strokeStyle='#17191d';x.lineWidth=16;
+   x.beginPath();x.moveTo(-112,-58);x.quadraticCurveTo(-15,-132,112,-65);x.lineTo(78,65);x.quadraticCurveTo(0,105,-78,65);x.closePath();x.fill();x.stroke();x.restore();
+  }
  }else{
-  // Original comic-style web print and spider emblem, designed for this figure.
-  x.strokeStyle='#17191d';x.lineWidth=5;
-  for(let a=0;a<9;a++){const q=(a-4)*.19;x.beginPath();x.moveTo(256,10);x.quadraticCurveTo(256+Math.sin(q)*210,250,256+Math.sin(q)*255,512);x.stroke()}
-  for(let y=95;y<500;y+=68){x.beginPath();x.moveTo(30,y);x.quadraticCurveTo(256,y+35,482,y);x.stroke()}
-  x.fillStyle='#101216';x.beginPath();x.ellipse(256,245,25,48,0,0,Math.PI*2);x.fill();
-  for(const s of [-1,1]){x.beginPath();x.moveTo(256+s*13,230);x.lineTo(256+s*65,175);x.lineTo(256+s*115,185);x.lineTo(256+s*80,245);x.lineTo(256+s*125,290);x.lineTo(256+s*62,280);x.lineTo(256+s*20,265);x.fill()}
+  // Classic red-and-blue Spider-Man suit: blue side panels are painted into the torso texture.
+  x.fillStyle='#07539a';
+  x.beginPath();x.moveTo(0,0);x.lineTo(190,0);x.lineTo(275,1024);x.lineTo(0,1024);x.closePath();x.fill();
+  x.beginPath();x.moveTo(1024,0);x.lineTo(834,0);x.lineTo(749,1024);x.lineTo(1024,1024);x.closePath();x.fill();
+  x.fillStyle='#c91e2b';x.beginPath();x.moveTo(190,0);x.lineTo(834,0);x.lineTo(749,1024);x.lineTo(275,1024);x.closePath();x.fill();
+  x.strokeStyle='#68131b';x.lineWidth=9;
+  for(let a=-5;a<=5;a++){x.beginPath();x.moveTo(512,340);x.lineTo(512+a*118,1024);x.stroke()}
+  for(let y=390;y<1024;y+=105){x.beginPath();x.moveTo(245,y);x.quadraticCurveTo(512,y+54,779,y);x.stroke()}
+  // Small black spider emblem centered on the chest.
+  x.fillStyle='#111318';x.beginPath();x.ellipse(512,470,30,66,0,0,Math.PI*2);x.fill();
+  for(const side of [-1,1]){
+   x.beginPath();x.moveTo(512+side*15,435);x.lineTo(512+side*86,365);x.lineTo(512+side*155,385);x.lineTo(512+side*108,465);x.lineTo(512+side*165,535);x.lineTo(512+side*78,520);x.lineTo(512+side*22,495);x.fill();
+   x.beginPath();x.moveTo(512+side*15,490);x.lineTo(512+side*78,570);x.lineTo(512+side*105,650);x.lineTo(512+side*45,625);x.fill();
+  }
  }
- const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;
- const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,side:THREE.DoubleSide});
- const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);mesh.renderOrder=5;return mesh;
+ const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;tex.needsUpdate=true;return tex;
 }
-function addDecal(target,kind,scaleW=0.88,scaleH=0.82,zOffset=.012){
- target.updateWorldMatrix(true,false);const b=new THREE.Box3().setFromObject(target),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
- const decal=makePrint(kind,size.x*scaleW,size.y*scaleH);
- decal.position.set(center.x,center.y,b.max.z+zOffset);holder.add(decal);
+function paintWithUV(mesh,kind,color){
+ const g=mesh.geometry.clone(),p=g.getAttribute('position');
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ for(let i=0;i<p.count;i++){minX=Math.min(minX,p.getX(i));maxX=Math.max(maxX,p.getX(i));minY=Math.min(minY,p.getY(i));maxY=Math.max(maxY,p.getY(i))}
+ const w=Math.max(1e-6,maxX-minX),h=Math.max(1e-6,maxY-minY),uv=new Float32Array(p.count*2);
+ for(let i=0;i<p.count;i++){uv[i*2]=(p.getX(i)-minX)/w;uv[i*2+1]=(p.getY(i)-minY)/h}
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();
+ mesh.geometry=g;mesh.material=new THREE.MeshLambertMaterial({map:makeSuitTexture(kind),color:0xffffff,flatShading:true});
 }
 new GLTFLoader().load('/assets/lego_base_minifigure.glb',g=>{
  const model=g.scene;holder.add(model);
  const meshes=[];model.traverse(o=>{if(o.isMesh){meshes.push(o);o.castShadow=true;o.receiveShadow=true}});
- // The uploaded nine-piece minifigure template: torso, arms, hips, legs, feet, head.
- const palette=[0xc91f2b,0xc91f2b,0xc91f2b,0xc91f2b,0x0756a5,0x0756a5,0xc91f2b,0xc91f2b,0xc91f2b];
- meshes.forEach((m,i)=>{m.material=new THREE.MeshLambertMaterial({color:palette[i]??0xc91f2b,flatShading:true});});
+ // Color the uploaded LEGO model by its actual geometry order:
+ // torso, left arm, right arm, hips, left leg, right leg, left foot, right foot, head.
+ const colors=[0xc91e2b,0xc91e2b,0xc91e2b,0x07539a,0x07539a,0x07539a,0xc91e2b,0xc91e2b,0xc91e2b];
+ meshes.forEach((m,i)=>{m.material=new THREE.MeshLambertMaterial({color:colors[i]??0x07539a,flatShading:true});});
+ // The GLB has no UV map. Generate UVs from each part's own vertices and paint directly
+ // onto the torso and head surfaces; no floating planes, stickers, or added geometry.
+ if(meshes[0])paintWithUV(meshes[0],'torso',0xc91e2b);
+ if(meshes[8])paintWithUV(meshes[8],'head',0xc91e2b);
  model.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const s=1.72/size.y;model.scale.setScalar(s);model.position.set(-center.x*s,-bounds.min.y*s+.08,-center.z*s);
  model.updateMatrixWorld(true);
- // Recompute each part's bounds after normalization; add flat printed graphics as separate decals.
- const head=meshes[8],torso=meshes[3];
- if(head)addDecal(head,'head',.88,.80,.014);
- if(torso)addDecal(torso,'torso',.86,.82,.014);
- // Subtle blue suit panels on the torso sides.
- if(torso){const b=new THREE.Box3().setFromObject(torso),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
-  for(const side of [-1,1]){const panel=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*.20,sz.y*.76),new THREE.MeshLambertMaterial({color:0x0756a5,side:THREE.DoubleSide}));panel.position.set(c.x+side*sz.x*.34,c.y,b.max.z+.009);holder.add(panel)}
- }
- document.querySelector('#status').textContent='LEGO MINIFIGURE · Spider-Man suit print · шаблон загружен из assets';
+ document.querySelector('#status').textContent='LEGO MINIFIGURE · Spider-Man · принт нанесён на поверхность LEGO-модели';
 },undefined,e=>{console.error(e);document.querySelector('#status').textContent='Не удалось загрузить LEGO-шаблон: '+(e?.message||'ошибка загрузки')});
 const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1){down=true;px=e.clientX;py=e.clientY}else if(pointers.size===2){down=false;const a=[...pointers.values()];pinchStart=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);pinchDist=dist}el.setPointerCapture(e.pointerId)});
