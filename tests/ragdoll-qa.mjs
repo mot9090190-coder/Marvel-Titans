@@ -46,7 +46,10 @@ try {
   await page.waitForFunction((id) => {
     const bot = window.__FUZZY_QA__?.state().bots.find(b => b.id === id);
     return !!bot && bot.alive && bot.recovering === false && bot.upY > 0.78 && bot.pelvisUpY > 0.78 && bot.bodyY > 1.04 && bot.pelvisY > 0.64;
-  }, forcedBotId, { timeout: 15000 });
+  }, forcedBotId, { timeout: 15000 }).catch(async error => {
+    const state = await page.evaluate(() => window.__FUZZY_QA__.state());
+    throw new Error(error.message + ' Forced bot ' + forcedBotId + ' state: ' + JSON.stringify(state.bots.find(b => b.id === forcedBotId)));
+  });
 
   if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join(' | '));
   console.log(JSON.stringify({ result: 'PASS', spawned, recovered: await page.evaluate(() => window.__FUZZY_QA__.state()) }));
