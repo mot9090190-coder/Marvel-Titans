@@ -179,9 +179,9 @@ function grab(p){if(grabbed){if(grabbed.owner===p){releaseGrab();say('Отпущ
 function applyUprightTorque(body,strength,damping){const up=body.quaternion.vmult(v(0,1,0));let tx=-up.z,tz=up.x;if(up.y<-.72){const forward=body.quaternion.vmult(v(0,0,1));const fl=Math.hypot(forward.x,forward.z)||1;tx=forward.x/fl;tz=forward.z/fl}const al=body.angularVelocity;body.applyTorque(v(tx*strength-al.x*damping,-al.y*damping*.8,tz*strength-al.z*damping))}
 function recoverRagdoll(p,dt){
  if(!p?.alive)return;
- const legBodies=p.legs.flatMap(leg=>[leg.upper.body,leg.lower.body]);
- const recoveryParts=[p.body,p.pelvis,...legBodies];
- const needsRecovery=recoveryParts.some(body=>body.quaternion.vmult(v(0,1,0)).y<.88);
+ // Trigger recovery only when the torso or pelvis is actually tipped over.
+ // A naturally swinging knee must never cancel locomotion or force a stand-up cycle.
+ const needsRecovery=p.body.quaternion.vmult(v(0,1,0)).y<.78||p.pelvis.quaternion.vmult(v(0,1,0)).y<.72;
  p.downTime=needsRecovery?(p.downTime||0)+dt:0;
  const recovery=p.downTime>.08;
  p.isRecovering=recovery;
