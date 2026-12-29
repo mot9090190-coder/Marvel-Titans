@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 const browser = await chromium.launch({
   headless: true,
-  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const pageErrors = [];
@@ -46,7 +46,7 @@ try {
   await page.waitForFunction((id) => {
     const bot = window.__FUZZY_QA__?.state().bots.find(b => b.id === id);
     return !!bot && bot.alive && bot.recovering === false && bot.upY > 0.78 && bot.pelvisUpY > 0.78 && bot.bodyY > 1.04 && bot.pelvisY > 0.64;
-  }, forcedBotId, { timeout: 15000 }).catch(async error => {
+  }, forcedBotId, { timeout: 45000 }).catch(async error => {
     const state = await page.evaluate(() => window.__FUZZY_QA__.state());
     throw new Error(error.message + ' Forced bot ' + forcedBotId + ' state: ' + JSON.stringify(state.bots.find(b => b.id === forcedBotId)));
   });
