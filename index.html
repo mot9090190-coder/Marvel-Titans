@@ -116,7 +116,7 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
  players.push(p);return p;
 }
 function syncPlayers(){for(const p of players){for(const part of p.rigMeshes){part.mesh.position.set(part.body.position.x,part.body.position.y,part.body.position.z);part.mesh.quaternion.set(part.body.quaternion.x,part.body.quaternion.y,part.body.quaternion.z,part.body.quaternion.w)}p.root.position.set(p.body.position.x,p.body.position.y,p.body.position.z);p.root.quaternion.set(p.body.quaternion.x,p.body.quaternion.y,p.body.quaternion.z,p.body.quaternion.w)}}
-function removePlayerRig(p){if(!p)return;for(const c of p.constraints||[])world.removeConstraint(c);for(const b of p.rigBodies||[p.body,p.headB])world.removeBody(b);for(const part of p.rigMeshes||[])scene.remove(part.mesh);scene.remove(p.root);}
+function removePlayerRig(p){if(!p)return;if(grabbed&&(grabbed.owner===p||(p.rigBodies||[]).includes(grabbed.body)))releaseGrab();for(const c of p.constraints||[])world.removeConstraint(c);for(const b of p.rigBodies||[p.body,p.headB])world.removeBody(b);for(const part of p.rigMeshes||[])scene.remove(part.mesh);scene.remove(p.root);}
 function animateLocomotion(p,dx,dz,dt,intensity=1){
  const speed=Math.hypot(dx,dz);if(!p?.alive)return;
  if(speed<.05){for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}
@@ -147,10 +147,11 @@ function attack(p,side){if(!p?.alive)return;const t=performance.now()/1000;if(t-
  let target=null,dist=1.35;for(const q of players){if(q===p||!q.alive)continue;const d=p.body.position.distanceTo(q.body.position);if(d<dist){dist=d;target=q}}
  if(target){target.body.applyImpulse(v(dir.x*7,4,dir.z*7),target.body.position);target.stun=Math.max(target.stun,.7);target.headB.applyImpulse(v(dir.x*2,1,dir.z*2),target.headB.position);if(target.remote&&socket?.connected)socket.emit('game:attack',{targetId:target.id,dx:dir.x,dz:dir.z});say('Столкновение!')}
 }
-function grab(p){if(grabbed){if(grabbed.owner===p){world.removeConstraint(grabbed.constraint);grabbed=null;say('Отпущено')}return}
+function releaseGrab(){if(!grabbed)return;world.removeConstraint(grabbed.constraint);if(grabbed.owner?.constraints)grabbed.owner.constraints=grabbed.owner.constraints.filter(c=>c!==grabbed.constraint);grabbed=null}
+function grab(p){if(grabbed){if(grabbed.owner===p){releaseGrab();say('Отпущено')}return}
  let best=null,d=1.5;for(const b of props){if(!b.mass||b.userData.kind==='hazard')continue;const n=p.body.position.distanceTo(b.position);if(n<d){d=n;best=b}}
  for(const q of players){if(q!==p&&q.alive){const n=p.body.position.distanceTo(q.body.position);if(n<d){d=n;best=q.body}}}
- if(best){const c=new CANNON.PointToPointConstraint(p.body,v(0,.25,-.5),best,v(0,0,0));world.addConstraint(c);grabbed={owner:p,body:best,constraint:c};say('Захват! Нажми △ ещё раз, чтобы отпустить')}
+ if(best){const hand=p.armLB||p.body,c=new CANNON.PointToPointConstraint(hand,v(0,-.2,-.025),best,v(0,0,0));world.addConstraint(c);p.constraints.push(c);grabbed={owner:p,body:best,constraint:c};say('Захват рукой! Нажми △ ещё раз, чтобы отпустить')}
 }
 function botThink(p,dt){if(!p.alive)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}const targets=players.filter(q=>q!==p&&q.alive);if(!targets.length)return;
  const target=targets.sort((a,b)=>p.body.position.distanceTo(a.body.position)-p.body.position.distanceTo(b.body.position))[0];const dx=target.body.position.x-p.body.position.x,dz=target.body.position.z-p.body.position.z,d=Math.hypot(dx,dz)||1;
@@ -166,7 +167,7 @@ function updatePlayer(dt){if(!localPlayer?.alive)return;const p=localPlayer;if(p
 function hazards(){for(const p of players){if(!p.alive)continue;const pos=p.body.position;if(pos.y< -4 || Math.abs(pos.x)>17 || Math.abs(pos.z)>15){p.alive=false;removePlayerRig(p);say(p.name+' выбыл!')}
  if(mapName==='reactor'&&Math.abs(pos.x)<2.2&&Math.abs(pos.z)<2.2&&pos.y<.5){p.body.applyImpulse(v(0,9,0),p.body.position);p.stun=1.2;say('Реактор выбросил игрока!')}
  }}
-function breakProps(){for(const b of [...props]){if(!b.userData.breakable||!b.userData.hp)continue;if(b.velocity.length()>7){b.userData.hp-=1;if(b.userData.hp<=0){scene.remove(b.userData.mesh);world.removeBody(b);props.splice(props.indexOf(b),1);for(let i=0;i<4;i++)addSphere(b.position.x+(Math.random()-.5)*.5,b.position.y,b.position.z+(Math.random()-.5)*.5,.12,0xc99b68,.15,'debris');say('Предмет разбит!')}}}}
+function breakProps(){for(const b of [...props]){if(!b.userData.breakable||!b.userData.hp)continue;if(b.velocity.length()>7){b.userData.hp-=1;if(b.userData.hp<=0){if(grabbed?.body===b)releaseGrab();scene.remove(b.userData.mesh);world.removeBody(b);props.splice(props.indexOf(b),1);for(let i=0;i<4;i++)addSphere(b.position.x+(Math.random()-.5)*.5,b.position.y,b.position.z+(Math.random()-.5)*.5,.12,0xc99b68,.15,'debris');say('Предмет разбит!')}}}}
 function animate(){if(!started)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);roundTime+=dt;for(const b of props){const lift=b.userData.lift;if(lift){const w=lift.frequency;b.velocity.y=lift.amplitude*w*Math.cos(roundTime*w+lift.phase)}}updatePlayer(dt);for(const p of players)if(p.isBot&&host)botThink(p,dt);world.step(1/60,dt,3);updateRemoteRigs(dt);hazards();breakProps();syncPlayers();networkClock+=dt;if(socket?.connected&&networkClock>.055){networkClock=0;const snapshot=(host?players.filter(p=>p===localPlayer||p.isBot||remotePlayers.has(p.id)):[localPlayer]).map(p=>({id:p===localPlayer?socket.id:p.id,name:p.name,x:p.body.position.x,y:p.body.position.y,z:p.body.position.z,qx:p.body.quaternion.x,qy:p.body.quaternion.y,qz:p.body.quaternion.z,qw:p.body.quaternion.w,alive:p.alive,bot:p.isBot,color:p.color,rig:p.rigBodies.map(b=>({x:b.position.x,y:b.position.y,z:b.position.z,qx:b.quaternion.x,qy:b.quaternion.y,qz:b.quaternion.z,qw:b.quaternion.w}))}));socket.volatile.emit('game:state',{players:snapshot})}
  for(const b of props){if(b.userData.mesh){b.userData.mesh.position.copy(b.position);b.userData.mesh.quaternion.copy(b.quaternion)}}
  camera.position.lerp(tv(localPlayer.body.position.x,localPlayer.body.position.y+8,localPlayer.body.position.z+12),.06);camera.lookAt(localPlayer.body.position.x,localPlayer.body.position.y,localPlayer.body.position.z);
