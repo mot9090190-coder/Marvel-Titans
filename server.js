@@ -28,7 +28,7 @@ const clean = (v, n = 24) => String(v ?? '').replace(/[<>\u0000-\u001f]/g, '').t
 const roomCode = () => crypto.randomBytes(3).toString('hex').toUpperCase();
 
 function roomSummary(room) {
-  return { code: room.code, count: room.players.size, hostId: room.hostId, players: [...room.players.values()].map(p => ({ id: p.id, name: p.name })) };
+  return { code: room.code, count: room.players.size, hostId: room.hostId, settings: room.settings, players: [...room.players.values()].map(p => ({ id: p.id, name: p.name })) };
 }
 function leaveRoom(socket) {
   const code = socket.data.roomCode;
@@ -39,7 +39,7 @@ function leaveRoom(socket) {
     room.snapshots?.delete(socket.id);
     const combined = new Map();
     for (const snapshot of room.snapshots?.values() || []) for (const player of snapshot) combined.set(player.id, player);
-    room.state = { players: [...combined.values()].slice(0, 24), sentAt: Date.now() };
+    room.state = { players: [...combined.values()].slice(0, 24), settings: room.settings, sentAt: Date.now() };
     io.to(code).emit('game:state', room.state);
     socket.to(code).emit('game:player-left', { id: socket.id });
     if (!room.players.size) {
@@ -55,11 +55,12 @@ function leaveRoom(socket) {
 }
 
 io.on('connection', socket => {
-  socket.on('game:create', ({ name } = {}, ack = () => {}) => {
+  socket.on('game:create', ({ name, map, mode, bots } = {}, ack = () => {}) => {
     leaveRoom(socket);
     let code = roomCode();
     while (rooms.has(code)) code = roomCode();
-    const room = { code, hostId: socket.id, players: new Map(), snapshots: new Map(), state: null, createdAt: Date.now() };
+    const validMaps = ['lifts', 'tower', 'ring', 'reactor'], validModes = ['melee', 'gang', 'survival', 'last', 'soccer'];
+    const room = { code, hostId: socket.id, players: new Map(), snapshots: new Map(), state: null, settings: { map: validMaps.includes(map) ? map : 'lifts', mode: validModes.includes(mode) ? mode : 'melee', bots: Math.max(0, Math.min(7, Number.isFinite(Number(bots)) ? Math.floor(Number(bots)) : 5)) }, createdAt: Date.now() };
     rooms.set(code, room);
     joinRoom(socket, room, name, ack);
   });
@@ -77,7 +78,7 @@ io.on('connection', socket => {
     room.players.set(socket.id, player);
     socket.join(room.code);
     socket.data.roomCode = room.code;
-    ack({ ok: true, code: room.code, hostId: room.hostId, players: roomSummary(room).players, state: room.state });
+    ack({ ok: true, code: room.code, hostId: room.hostId, players: roomSummary(room).players, settings: room.settings, state: room.state });
     socket.to(room.code).emit('game:player-joined', player);
     socket.emit('game:room', roomSummary(room));
   }
