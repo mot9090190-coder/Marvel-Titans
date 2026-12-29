@@ -59,7 +59,7 @@ io.on('connection', socket => {
     leaveRoom(socket);
     let code = roomCode();
     while (rooms.has(code)) code = roomCode();
-    const validMaps = ['lifts', 'tower', 'ring', 'reactor'], validModes = ['melee', 'gang', 'survival', 'last', 'soccer'];
+    const validMaps = ['lifts', 'tower', 'ring', 'reactor', 'trucks', 'subway', 'wheel', 'containers', 'blimp', 'billboard', 'girders', 'buoy', 'grind', 'incinerator', 'chutes', 'vents', 'gondola', 'crane', 'trawler'], validModes = ['melee', 'gang', 'survival', 'last', 'soccer'];
     const room = { code, hostId: socket.id, players: new Map(), snapshots: new Map(), state: null, propsState: [], settings: { map: validMaps.includes(map) ? map : 'lifts', mode: validModes.includes(mode) ? mode : 'melee', bots: Math.max(0, Math.min(7, Number.isFinite(Number(bots)) ? Math.floor(Number(bots)) : 5)) }, createdAt: Date.now() };
     rooms.set(code, room);
     joinRoom(socket, room, name, ack);
