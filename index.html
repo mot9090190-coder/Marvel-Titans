@@ -284,7 +284,7 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
  p.armLB=p.arms[0].lower.body;p.armRB=p.arms[1].lower.body;p.legLB=p.legs[0].lower.body;p.legRB=p.legs[1].lower.body;
  // Prevent a ragdoll from colliding with its own limbs; keep collisions with the arena, props and other players.
  // Spawn the complete joint chain above the floor; feet and shins previously intersected the arena at frame zero.
-  for(const b of p.rigBodies){b.position.y+=.10;b.previousPosition.y+=.10;b.aabbNeedsUpdate=true;b.allowSleep=false;b.wakeUp()}
+  for(const b of p.rigBodies){b.position.y+=.10;b.previousPosition.y+=.10;b.aabbNeedsUpdate=true;b.allowSleep=false;b.wakeUp()}p.spawnY=p.body.position.y;p.standPose=p.rigBodies.map(b=>({body:b,dx:b.position.x-p.body.position.x,dy:b.position.y-p.body.position.y,dz:b.position.z-p.body.position.z}));
   const collisionGroup=1 << (players.length+1);for(let boneIndex=0;boneIndex<p.rigBodies.length;boneIndex++){const b=p.rigBodies[boneIndex];b.collisionFilterGroup=collisionGroup;b.collisionFilterMask=~collisionGroup;b.userData={...(b.userData||{}),owner:p,boneIndex};b.addEventListener('collide',e=>{const c=e.contact;if(!c||!c.ni)return;const up=c.bi===b?-c.ni.y:c.ni.y;if(up>.45&&b.velocity.y<2.5)p.grounded=true;const other=e.body;if(!other||other===b)return;const rv=b.velocity.vsub(other.velocity),impact=rv.length();if(impact<3.2)return;const normal=c.ni.clone();if(c.bi===b)normal.negate(normal);const impulse=Math.min(3.2,Math.max(0,(impact-2.8)*.12));if(impulse>.08&&b.mass>0){const point=c.bi===b&&c.ri?b.position.vadd(c.ri):c.rj?b.position.vadd(c.rj):b.position;const lever=point.vsub(b.position);const cross=lever.cross(normal);b.applyTorque(v(cross.x*impulse*2.4,cross.y*impulse*1.1,cross.z*impulse*2.4));}p.lastBoneHit={index:b.userData.boneIndex,force:impact,time:performance.now()};p.boneHitReact=Math.max(p.boneHitReact||0,Math.min(.55,(impact-3)*.045));if(impact>7.0&&p.ragdollTimer<=0&&(p.recoveryCooldown||0)<=0&&!p.isRecovering){p.ragdollTimer=Math.min(1.25,.65+(impact-7)*.045);p.downTime=0;p.isRecovering=true;p.recoveryCooldown=1.6;setRagdollMotors(p,false);for(const rb of p.rigBodies){rb.allowSleep=false;rb.wakeUp()}}else if(impact>5.2&&p.ragdollTimer<=0){p.stun=Math.max(p.stun,.18);b.wakeUp()}})}
  p.recoveryCooldown=0;p.downTime=0;p.recoveryPulse=0;players.push(p);if(skeletonAsset)addSkeletonVisual(p);return p;
 }
@@ -342,17 +342,6 @@ function setRagdollMotors(p,enabled){
   else m.disableMotor();
  }
 }
-function driveHingeNeutral(m,maxForce=24,maxSpeed=5){
- const a=m.bodyA.quaternion,b=m.bodyB.quaternion;
- const qx=a.w*b.x-a.x*b.w-a.y*b.z+a.z*b.y;
- const qw=a.w*b.w+a.x*b.x+a.y*b.y+a.z*b.z;
- let angle=2*Math.atan2(qx,qw);
- if(angle>Math.PI)angle-=Math.PI*2;if(angle< -Math.PI)angle+=Math.PI*2;
- const axis=m.bodyA.quaternion.vmult(v(1,0,0));
- const relative=m.bodyB.angularVelocity.vsub(m.bodyA.angularVelocity);
- const speed=Math.max(-maxSpeed,Math.min(maxSpeed,-angle*4.5-relative.dot(axis)*.7));
- m.enableMotor();m.setMotorMaxForce(maxForce);m.setMotorSpeed(speed);
-}
 function recoverRagdoll(p,dt){
  if(!p?.alive||p.remote)return;
  const wasRecovering=!!p.isRecovering;p.recoveryCooldown=Math.max(0,(p.recoveryCooldown||0)-dt);
@@ -366,21 +355,18 @@ function recoverRagdoll(p,dt){
  p.isRecovering=knocked||recovery;
  if(wasRecovering&&!p.isRecovering)p.recoveryCooldown=Math.max(p.recoveryCooldown||0,.85);
  if(p.isRecovering){
-  if(knocked)setRagdollMotors(p,false);
+  setRagdollMotors(p,false);
   for(const b of p.rigBodies){b.allowSleep=false;b.wakeUp()}
   if(recovery){
-   applyUprightTorque(p.body,260,34);
-   applyUprightTorque(p.pelvis,220,30);
-   applyUprightTorque(p.headB,55,15);
-   for(const leg of p.legs){applyUprightTorque(leg.upper.body,90,18);applyUprightTorque(leg.lower.body,65,14);applyUprightTorque(leg.foot.body,22,8)}
-   for(const arm of p.arms){applyUprightTorque(arm.upper.body,48,12);applyUprightTorque(arm.lower.body,30,9)}
-   for(const m of p.hipMotors)driveHingeNeutral(m,34,5.2);
-   for(const m of p.legMotors)driveHingeNeutral(m,26,5.2);
-   for(const m of p.armMotors)driveHingeNeutral(m,2.2,4.2);
-   const bodyLift=Math.max(0,Math.min(190,4.2*14+(1.44-p.body.position.y)*170-p.body.velocity.y*34));
-   const pelvisLift=Math.max(0,Math.min(105,1.5*14+(.97-p.pelvis.position.y)*145-p.pelvis.velocity.y*28));
-   p.body.applyForce(v(0,bodyLift,0),p.body.position);
-   p.pelvis.applyForce(v(0,pelvisLift,0),p.pelvis.position);
+   for(const pose of p.standPose||[]){
+    const b=pose.body,mass=Math.max(.2,b.mass||1);
+    const tx=p.body.position.x+pose.dx,ty=p.spawnY+pose.dy,tz=p.body.position.z+pose.dz;
+    const fx=Math.max(-220,Math.min(220,(tx-b.position.x)*mass*62-b.velocity.x*mass*18));
+    const fy=Math.max(-300,Math.min(300,(ty-b.position.y)*mass*92-b.velocity.y*mass*22));
+    const fz=Math.max(-220,Math.min(220,(tz-b.position.z)*mass*62-b.velocity.z*mass*18));
+    b.applyForce(v(fx,fy,fz),b.position);
+    applyUprightTorque(b,b===p.body?300:b===p.pelvis?250:95,b===p.body?38:b===p.pelvis?32:16);
+   }
   }
   return;
  }
