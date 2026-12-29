@@ -39,7 +39,7 @@ function leaveRoom(socket) {
     room.snapshots?.delete(socket.id);
     const combined = new Map();
     for (const snapshot of room.snapshots?.values() || []) for (const player of snapshot) combined.set(player.id, player);
-    room.state = { players: [...combined.values()].slice(0, 24), settings: room.settings, sentAt: Date.now() };
+    room.state = { players: [...combined.values()].slice(0, 24), props: room.propsState || [], settings: room.settings, sentAt: Date.now() };
     io.to(code).emit('game:state', room.state);
     socket.to(code).emit('game:player-left', { id: socket.id });
     if (!room.players.size) {
@@ -60,7 +60,7 @@ io.on('connection', socket => {
     let code = roomCode();
     while (rooms.has(code)) code = roomCode();
     const validMaps = ['lifts', 'tower', 'ring', 'reactor'], validModes = ['melee', 'gang', 'survival', 'last', 'soccer'];
-    const room = { code, hostId: socket.id, players: new Map(), snapshots: new Map(), state: null, settings: { map: validMaps.includes(map) ? map : 'lifts', mode: validModes.includes(mode) ? mode : 'melee', bots: Math.max(0, Math.min(7, Number.isFinite(Number(bots)) ? Math.floor(Number(bots)) : 5)) }, createdAt: Date.now() };
+    const room = { code, hostId: socket.id, players: new Map(), snapshots: new Map(), state: null, propsState: [], settings: { map: validMaps.includes(map) ? map : 'lifts', mode: validModes.includes(mode) ? mode : 'melee', bots: Math.max(0, Math.min(7, Number.isFinite(Number(bots)) ? Math.floor(Number(bots)) : 5)) }, createdAt: Date.now() };
     rooms.set(code, room);
     joinRoom(socket, room, name, ack);
   });
@@ -95,9 +95,10 @@ io.on('connection', socket => {
       rig: Array.isArray(p.rig) ? p.rig.slice(0, 16).map(r => ({ x: finite(r.x), y: finite(r.y), z: finite(r.z), qx: finite(r.qx), qy: finite(r.qy), qz: finite(r.qz), qw: finite(r.qw) })) : []
     }));
     room.snapshots.set(socket.id, players);
+    if (socket.id === room.hostId && Array.isArray(payload.props)) room.propsState = payload.props.slice(0, 64).map(p => ({ id: clean(p.id, 32), x: finite(p.x), y: finite(p.y), z: finite(p.z), qx: finite(p.qx), qy: finite(p.qy), qz: finite(p.qz), qw: finite(p.qw) })).filter(p => p.id);
     const combined = new Map();
     for (const snapshot of room.snapshots.values()) for (const player of snapshot) combined.set(player.id, player);
-    room.state = { players: [...combined.values()].slice(0, 24), settings: room.settings, sentAt: Date.now() };
+    room.state = { players: [...combined.values()].slice(0, 24), props: room.propsState || [], settings: room.settings, sentAt: Date.now() };
     socket.to(code).volatile.emit('game:state', room.state);
   });
 
@@ -113,6 +114,20 @@ io.on('connection', socket => {
     const dx = finite(payload?.dx), dz = finite(payload?.dz);
     const length = Math.hypot(dx, dz) || 1;
     io.to(code).emit('game:attack', { from: socket.id, targetId, dx: dx / length, dz: dz / length });
+  });
+
+  socket.on('game:prop-impulse', payload => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room || socket.id === room.hostId) return;
+    const id = clean(payload?.id, 32);
+    if (!id || !room.propsState?.some(p => p.id === id)) return;
+    const now = Date.now();
+    if (now - (socket.data.lastPropImpulse || 0) < 140) return;
+    socket.data.lastPropImpulse = now;
+    const dx = finite(payload?.dx), dy = finite(payload?.dy), dz = finite(payload?.dz);
+    const length = Math.hypot(dx, dy, dz) || 1;
+    io.to(room.hostId).emit('game:prop-impulse', { id, dx: dx / length, dy: dy / length, dz: dz / length });
   });
 
   socket.on('game:chat', payload => {
