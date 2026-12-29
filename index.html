@@ -381,17 +381,23 @@ function recoverRagdoll(p,dt){
  }
  p.downTime=0;
  if(up.y>.9){const forward=p.body.quaternion.vmult(v(0,0,-1));p.standYaw=Math.atan2(-forward.x,-forward.z)}
- applyUprightTorque(p.body,90,24);
- applyUprightTorque(p.pelvis,70,20);
+ if((p.moveAmount||0)<.05){
+  const yaw=p.standYaw||0,standQ=new CANNON.Quaternion();standQ.setFromEuler(0,yaw,0);
+  const alpha=1-Math.exp(-dt*2.4),baseX=p.body.position.x,baseZ=p.body.position.z;
+  for(const pose of p.standPose||[]){const b=pose.body,offset=standQ.vmult(v(pose.dx,pose.dy,pose.dz));const tx=baseX+offset.x,ty=p.spawnY+pose.dy,tz=baseZ+offset.z;b.position.x+=(tx-b.position.x)*alpha;b.position.y+=(ty-b.position.y)*alpha;b.position.z+=(tz-b.position.z)*alpha;b.quaternion.slerp(standQ,alpha,b.quaternion);b.quaternion.normalize();b.previousPosition.copy(b.position);b.interpolatedPosition.copy(b.position);b.previousQuaternion.copy(b.quaternion);b.interpolatedQuaternion.copy(b.quaternion);b.velocity.scale(.35,b.velocity);b.angularVelocity.scale(.35,b.angularVelocity);b.aabbNeedsUpdate=true}
+ }
+ applyUprightTorque(p.body,110,26);
+ applyUprightTorque(p.pelvis,95,24);
+ for(const leg of p.legs){applyUprightTorque(leg.upper.body,48,13);applyUprightTorque(leg.lower.body,34,10)}
  setRagdollMotors(p,true);
 }
 function botThink(p,dt){if(!p.alive)return;p.aiTicks=(p.aiTicks||0)+1;recoverRagdoll(p,dt);if(p.isRecovering)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}const targets=players.filter(q=>q!==p&&q.alive);if(!targets.length)return;
- const target=targets.sort((a,b)=>p.body.position.distanceTo(a.body.position)-p.body.position.distanceTo(b.body.position))[0];const dx=target.body.position.x-p.body.position.x,dz=target.body.position.z-p.body.position.z,d=Math.hypot(dx,dz)||1;
+ const target=targets.sort((a,b)=>p.body.position.distanceTo(a.body.position)-p.body.position.distanceTo(b.body.position))[0];const dx=target.body.position.x-p.body.position.x,dz=target.body.position.z-p.body.position.z,d=Math.hypot(dx,dz)||1;p.moveAmount=d>1.25?1:0;
  const forward=p.body.quaternion.vmult(v(0,0,-1)),desired=Math.atan2(-dx,-dz),current=Math.atan2(-forward.x,-forward.z),turn=Math.atan2(Math.sin(desired-current),Math.cos(desired-current));p.body.applyTorque(v(0,turn*10,0));p.body.applyForce(v(dx/d*(d<1.15?2:6),0,dz/d*(d<1.15?2:6)),p.body.position);animateLocomotion(p,dx/d,dz/d,dt);
  if(d<1.7&&Math.random()<dt*2.4)attack(p,Math.random()<.5?'left':'right');if(d<2.4&&p.grounded&&Math.random()<dt*.12)p.body.applyImpulse(v(dx/d*1.4,7,dz/d*1.4),p.body.position);
  if(players.filter(q=>q.alive).length===2&&!allianceSaid&&mode!=='gang'){allianceSaid=true;say('Последние два игрока на арене!');}
 }
-function updatePlayer(dt){if(!localPlayer?.alive)return;const p=localPlayer;recoverRagdoll(p,dt);if(p.isRecovering)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}let x=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=stick.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=actions.jump||keys.Space?13:8;p.body.applyForce(v(x*speed,0,z*speed),p.body.position);animateLocomotion(p,x,z,dt,actions.jump||keys.Space?1.4:1);
+function updatePlayer(dt){if(!localPlayer?.alive)return;const p=localPlayer;recoverRagdoll(p,dt);if(p.isRecovering)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}let x=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=stick.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);const l=Math.hypot(x,z);p.moveAmount=Math.min(1,l);if(l>1){x/=l;z/=l}const speed=actions.jump||keys.Space?13:8;p.body.applyForce(v(x*speed,0,z*speed),p.body.position);animateLocomotion(p,x,z,dt,actions.jump||keys.Space?1.4:1);
  const jumpDown=actions.jump||keys.Space;if(!jumpDown)p.jumpLock=false;if(jumpDown&&p.grounded&&!p.jumpLock){p.body.applyImpulse(v(x*1.5,8,z*1.5),p.body.position);p.grounded=false;p.jumpLock=true}
  if(actions.left||keys.KeyJ){attack(p,'left');actions.left=false}if(actions.right||keys.KeyK){attack(p,'right');actions.right=false}if(actions.grab||keys.KeyE){grab(p);actions.grab=false}
  if(hook){const d=hook.distanceTo(p.body.position);if(d<1.1)hook=null;else p.body.applyForce(v((hook.x-p.body.position.x)*12,Math.max(0,(hook.y-p.body.position.y))*15,(hook.z-p.body.position.z)*12),p.body.position)}
