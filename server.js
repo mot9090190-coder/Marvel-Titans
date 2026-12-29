@@ -142,6 +142,19 @@ io.on('connection', socket => {
     io.to(room.hostId).emit('game:prop-grab', { from: socket.id, id, action });
   });
 
+  socket.on('game:player-grab', payload => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room) return;
+    const targetId = clean(payload?.targetId, 32), action = payload?.action === 'release' ? 'release' : 'grab';
+    if (!targetId || targetId === socket.id || !room.players.has(targetId)) return;
+    if (action === 'grab' && !room.state?.players?.some(p => p.id === socket.id)) return;
+    const now = Date.now();
+    if (action === 'grab' && now - (socket.data.lastPlayerGrab || 0) < 100) return;
+    if (action === 'grab') socket.data.lastPlayerGrab = now;
+    io.to(targetId).emit('game:player-grab', { from: socket.id, action });
+  });
+
   socket.on('game:chat', payload => {
     const code = socket.data.roomCode;
     const room = rooms.get(code);
