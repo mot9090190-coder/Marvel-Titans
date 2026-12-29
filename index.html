@@ -342,6 +342,17 @@ function setRagdollMotors(p,enabled){
   else m.disableMotor();
  }
 }
+function driveHingeNeutral(m,maxForce=24,maxSpeed=5){
+ const a=m.bodyA.quaternion,b=m.bodyB.quaternion;
+ const qx=a.w*b.x-a.x*b.w-a.y*b.z+a.z*b.y;
+ const qw=a.w*b.w+a.x*b.x+a.y*b.y+a.z*b.z;
+ let angle=2*Math.atan2(qx,qw);
+ if(angle>Math.PI)angle-=Math.PI*2;if(angle< -Math.PI)angle+=Math.PI*2;
+ const axis=m.bodyA.quaternion.vmult(v(1,0,0));
+ const relative=m.bodyB.angularVelocity.vsub(m.bodyA.angularVelocity);
+ const speed=Math.max(-maxSpeed,Math.min(maxSpeed,-angle*4.5-relative.dot(axis)*.7));
+ m.enableMotor();m.setMotorMaxForce(maxForce);m.setMotorSpeed(speed);
+}
 function recoverRagdoll(p,dt){
  if(!p?.alive||p.remote)return;
  p.ragdollTimer=Math.max(0,(p.ragdollTimer||0)-dt);
@@ -353,14 +364,19 @@ function recoverRagdoll(p,dt){
  const knocked=p.ragdollTimer>0,recovery=!knocked&&p.downTime>.10;
  p.isRecovering=knocked||recovery;
  if(p.isRecovering){
-  setRagdollMotors(p,false);
+  if(knocked)setRagdollMotors(p,false);
   for(const b of p.rigBodies){b.allowSleep=false;b.wakeUp()}
   if(recovery){
-   applyUprightTorque(p.body,115,25);
-   applyUprightTorque(p.pelvis,95,21);
-   for(const leg of p.legs){applyUprightTorque(leg.upper.body,24,9);applyUprightTorque(leg.lower.body,12,6)}
-   const bodyLift=Math.max(0,Math.min(170,4.2*14+(1.44-p.body.position.y)*150-p.body.velocity.y*30));
-   const pelvisLift=Math.max(0,Math.min(90,1.5*14+(.97-p.pelvis.position.y)*110-p.pelvis.velocity.y*24));
+   applyUprightTorque(p.body,260,34);
+   applyUprightTorque(p.pelvis,220,30);
+   applyUprightTorque(p.headB,55,15);
+   for(const leg of p.legs){applyUprightTorque(leg.upper.body,90,18);applyUprightTorque(leg.lower.body,65,14);applyUprightTorque(leg.foot.body,22,8)}
+   for(const arm of p.arms){applyUprightTorque(arm.upper.body,48,12);applyUprightTorque(arm.lower.body,30,9)}
+   for(const m of p.hipMotors)driveHingeNeutral(m,34,5.2);
+   for(const m of p.legMotors)driveHingeNeutral(m,26,5.2);
+   for(const m of p.armMotors)driveHingeNeutral(m,2.2,4.2);
+   const bodyLift=Math.max(0,Math.min(190,4.2*14+(1.44-p.body.position.y)*170-p.body.velocity.y*34));
+   const pelvisLift=Math.max(0,Math.min(105,1.5*14+(.97-p.pelvis.position.y)*145-p.pelvis.velocity.y*28));
    p.body.applyForce(v(0,bodyLift,0),p.body.position);
    p.pelvis.applyForce(v(0,pelvisLift,0),p.pelvis.position);
   }
