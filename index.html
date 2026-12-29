@@ -363,19 +363,21 @@ function recoverRagdoll(p,dt){
   setRagdollMotors(p,false);
   for(const b of p.rigBodies){b.allowSleep=false;b.wakeUp()}
   if(recovery){
+   const yaw=p.standYaw||0,standQ=new CANNON.Quaternion();standQ.setFromEuler(0,yaw,0);
+   const alpha=1-Math.exp(-dt*5.5),baseX=p.body.position.x,baseZ=p.body.position.z;
    for(const pose of p.standPose||[]){
-    const b=pose.body,mass=Math.max(.2,b.mass||1);
-    const tx=p.body.position.x+pose.dx,ty=p.spawnY+pose.dy,tz=p.body.position.z+pose.dz;
-    const fx=Math.max(-220,Math.min(220,(tx-b.position.x)*mass*62-b.velocity.x*mass*18));
-    const fy=Math.max(-300,Math.min(300,(ty-b.position.y)*mass*92-b.velocity.y*mass*22));
-    const fz=Math.max(-220,Math.min(220,(tz-b.position.z)*mass*62-b.velocity.z*mass*18));
-    b.applyForce(v(fx,fy,fz),b.position);
-    applyUprightTorque(b,b===p.body?300:b===p.pelvis?250:95,b===p.body?38:b===p.pelvis?32:16);
+    const b=pose.body,offset=standQ.vmult(v(pose.dx,pose.dy,pose.dz));
+    const tx=baseX+offset.x,ty=p.spawnY+pose.dy,tz=baseZ+offset.z;
+    b.position.x+=(tx-b.position.x)*alpha;b.position.y+=(ty-b.position.y)*alpha;b.position.z+=(tz-b.position.z)*alpha;
+    b.quaternion.slerp(standQ,alpha,b.quaternion);b.quaternion.normalize();
+    b.velocity.scale(.12,b.velocity);b.angularVelocity.scale(.12,b.angularVelocity);
+    b.aabbNeedsUpdate=true;b.wakeUp();
    }
   }
   return;
  }
  p.downTime=0;
+ if(up.y>.9){const forward=p.body.quaternion.vmult(v(0,0,-1));p.standYaw=Math.atan2(-forward.x,-forward.z)}
  applyUprightTorque(p.body,90,24);
  applyUprightTorque(p.pelvis,70,20);
  setRagdollMotors(p,true);
