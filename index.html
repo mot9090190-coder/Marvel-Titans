@@ -6,7 +6,7 @@ scene.add(new THREE.HemisphereLight(0xe6f0ff,0x263322,1.6));const key=new THREE.
 const mat=(c,r=.75)=>new THREE.MeshStandardMaterial({color:c,roughness:r});const green=mat(0x58ad35),deep=mat(0x3d852b),purple=mat(0x45265c),hair=mat(0x202329),white=mat(0xf3ead7),black=mat(0x17191d);
 const toy=new THREE.Group();scene.add(toy);
 function ball(parent,m,p,s,seg=28){const o=new THREE.Mesh(new THREE.SphereGeometry(1,seg,Math.max(14,seg>>1)),m);o.position.set(...p);o.scale.set(...s);parent.add(o);return o}
-function limb(parent,m,a,b,r){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.01,d.length()-2*r),5,16),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(o);return o}
+function limb(parent,m,a,b,r){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,Math.max(.01,d.length()),16,1),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());parent.add(o);ball(parent,m,a,[r,r,r],16);ball(parent,m,b,[r,r,r],16);return o}
 // Short, broad body and stubby legs create a true collectible chibi silhouette.
 const torsoGeo=new THREE.LatheGeometry([new THREE.Vector2(.24,0),new THREE.Vector2(.32,.08),new THREE.Vector2(.39,.28),new THREE.Vector2(.48,.52),new THREE.Vector2(.43,.66),new THREE.Vector2(.25,.72)],32);torsoGeo.computeVertexNormals();const torso=new THREE.Mesh(torsoGeo,green);torso.position.y=.76;torso.scale.set(1.12,1,.82);toy.add(torso);
 // Large head is the dominant feature: roughly one third of total figure height.
