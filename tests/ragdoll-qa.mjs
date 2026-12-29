@@ -55,7 +55,10 @@ try {
     const bot = s?.bots.find(b => b.id === id);
     return !!s && s.upY > 0.90 && s.pelvisUpY > 0.88 && s.bodyY > 1.30 && s.pelvisY > 0.82 && !s.recovering &&
       !!bot && bot.upY > 0.90 && bot.pelvisUpY > 0.88 && bot.bodyY > 1.30 && bot.pelvisY > 0.82 && !bot.recovering;
-  }, forcedBotId, { timeout: 8000 });
+  }, forcedBotId, { timeout: 8000 }).catch(async error => {
+    const state = await page.evaluate(() => window.__FUZZY_QA__.state());
+    throw new Error(error.message + ' Final local state: ' + JSON.stringify({bodyY:state.bodyY,pelvisY:state.pelvisY,upY:state.upY,pelvisUpY:state.pelvisUpY,recovering:state.recovering,ragdollTimer:state.ragdollTimer}) + ' Bot state: ' + JSON.stringify(state.bots.find(b => b.id === forcedBotId)));
+  });
 
   if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join(' | '));
   console.log(JSON.stringify({ result: 'PASS', spawned, recovered: await page.evaluate(() => window.__FUZZY_QA__.state()) }));
