@@ -21,7 +21,7 @@ function ball(parent,m,p,s,seg=32){const o=new THREE.Mesh(new THREE.SphereGeomet
 function cylinder(parent,m,a,b,r1,r2=r1,n=24){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),n,1),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(o);return o}
 function line(parent,pts,r,m){const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,pts.length*5),r,6,false),m);parent.add(mesh);return mesh}
 // compact rounded torso, large head and stubby limbs: match the reference toy proportions
-const torso= new THREE.Mesh(new THREE.CapsuleGeometry(.34,.34,5,24),blue);torso.scale.set(1.12,1,.82);torso.position.y=.91;toy.add(torso);
+const torsoGeo=new THREE.LatheGeometry([new THREE.Vector2(.22,-.28),new THREE.Vector2(.30,-.22),new THREE.Vector2(.34,-.08),new THREE.Vector2(.34,.20),new THREE.Vector2(.29,.32),new THREE.Vector2(.20,.36)],32);torsoGeo.computeVertexNormals();const torso=new THREE.Mesh(torsoGeo,blue);torso.scale.set(1.12,1,.82);torso.position.y=.91;toy.add(torso);
 // red chest/shoulder yoke, smoothly rounded into the blue suit
 ball(toy,red,[0,1.19,.015],[.405,.25,.34],32);
 ball(toy,red,[0,1.39,0],[.36,.16,.31],28);
