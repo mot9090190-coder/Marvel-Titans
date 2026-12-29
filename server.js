@@ -37,6 +37,10 @@ function leaveRoom(socket) {
   if (room) {
     room.players.delete(socket.id);
     room.snapshots?.delete(socket.id);
+    const combined = new Map();
+    for (const snapshot of room.snapshots?.values() || []) for (const player of snapshot) combined.set(player.id, player);
+    room.state = { players: [...combined.values()].slice(0, 24), sentAt: Date.now() };
+    io.to(code).emit('game:state', room.state);
     socket.to(code).emit('game:player-left', { id: socket.id });
     if (!room.players.size) {
       rooms.delete(code);
