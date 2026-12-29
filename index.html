@@ -7,67 +7,47 @@
 <body><div id="stage"></div><div class="hud"><div class="tag">MARVEL TITANS · SPIDER-MAN</div><div class="help">Вращение пальцем<br>Масштаб — щипок / колесо</div></div><div id="status">SPIDER-MAN · коллекционная виниловая чиби-фигурка</div>
 <script type="module">
 import * as THREE from 'three';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1220);
-const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,50);camera.position.set(1.8,1.9,5.7);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;document.querySelector('#stage').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdce8ff,0x202a3b,.85));
-const key=new THREE.DirectionalLight(0xffe8d5,1.45);key.position.set(-3,5,5);scene.add(key);
-const fill=new THREE.DirectionalLight(0x789bd8,.48);fill.position.set(4,2,3);scene.add(fill);
-const rim=new THREE.DirectionalLight(0x5279c4,.75);rim.position.set(2,3,-4);scene.add(rim);
-const mat=(c,r=.48)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0});
-const red=mat(0xc91c2c,.38),redDark=mat(0x50101b,.52),blue=mat(0x164a91,.4),blueLine=mat(0x2469b9,.36),black=mat(0x10151e,.43),white=mat(0xf2f4f6,.3);
-const toy=new THREE.Group();toy.scale.setScalar(.84);scene.add(toy);
-function ball(parent,m,p,s,seg=24){const o=new THREE.Mesh(new THREE.SphereGeometry(1,seg,Math.max(12,seg>>1)),m);o.position.set(...p);o.scale.set(...s);parent.add(o);return o}
-function tube(parent,pts,r,m,steps=18){const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,steps,r,5,false),m);parent.add(mesh);return mesh}
-function rod(parent,m,a,b,r1,r2=r1){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),12,1),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(o);return o}
-// Single uninterrupted torso silhouette; no separate chest plate or cut-looking waist.
-const torsoProfile=[new THREE.Vector2(.18,-.38),new THREE.Vector2(.27,-.32),new THREE.Vector2(.31,-.12),new THREE.Vector2(.36,.12),new THREE.Vector2(.34,.32),new THREE.Vector2(.27,.42),new THREE.Vector2(.16,.43)];
-const torsoGeo=new THREE.LatheGeometry(torsoProfile,32);torsoGeo.computeVertexNormals();
-const torso=new THREE.Mesh(torsoGeo,red);torso.scale.set(1.02,1.08,.84);torso.position.y=.91;toy.add(torso);
-// Blue suit panels and clean piping follow the torso sides as narrow curved strips.
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x252a31);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,50);camera.position.set(2.7,2.25,6.8);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.toneMapping=THREE.NoToneMapping;document.querySelector('#stage').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x777777,.85));
+const key=new THREE.DirectionalLight(0xffffff,1.15);key.position.set(-3,6,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=5;key.shadow.camera.bottom=-3;scene.add(key);
+const fill=new THREE.DirectionalLight(0xffffff,.28);fill.position.set(4,3,-2);scene.add(fill);
+const white=new THREE.MeshLambertMaterial({color:0xf1f1ed,flatShading:true});
+const dark=new THREE.MeshLambertMaterial({color:0x33363a,flatShading:true});
+const toy=new THREE.Group();scene.add(toy);
+function part(parent,geo,mat,p){const o=new THREE.Mesh(geo,mat);o.position.set(...p);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function box(parent,p,s,material=white){return part(parent,new THREE.BoxGeometry(...s),material,p)}
+function cyl(parent,p,rTop,rBottom,h,segments=16,material=white){return part(parent,new THREE.CylinderGeometry(rTop,rBottom,h,segments,1),material,p)}
+// Classic toy minifigure: oversized cylindrical head, squared torso, hinged-looking block limbs.
+const torso=box(toy,[0,1.03,0],[.78,.78,.40]);
+const neck=cyl(toy,[0,1.48,0],.16,.16,.18,16);
+const head=cyl(toy,[0,1.91,0],.39,.39,.68,24);
+const stud=cyl(toy,[0,2.275,0],.145,.145,.09,20);
+stud.castShadow=true;
+// Straight block arms with simple round shoulder joints and C-shaped mitten hands.
 for(const s of [-1,1]){
- tube(toy,[[s*.20,1.27,.255],[s*.29,1.16,.265],[s*.30,1.00,.272],[s*.28,.82,.26],[s*.23,.63,.22]],.034,blue,20);
- tube(toy,[[s*.27,1.26,.245],[s*.34,1.12,.25],[s*.34,.91,.24],[s*.30,.72,.21]],.012,blueLine,16);
+ const shoulder=cyl(toy,[s*.48,1.29,0],.145,.145,.19,16);shoulder.rotation.z=Math.PI/2;
+ const arm=box(toy,[s*.59,1.02,0],[.22,.53,.30]);
+ const wrist=cyl(toy,[s*.60,.735,0],.125,.125,.12,16);
+ const hand=cyl(toy,[s*.60,.61,.015],.13,.13,.19,16);
+ // Small front opening makes the hand read as a simple LEGO-style gripping mitten.
+ box(toy,[s*.60,.57,.12],[.095,.075,.055],dark);
 }
-// Large but shaped mask: slightly wider than tall, not a perfect ball.
-ball(toy,red,[0,1.86,0],[.475,.51,.43],32);
-// Web pattern is sparse, fine, dark and follows the mask surface.
-const webMat=mat(0x741522,.58);
-for(let s of [-1,1]){
- for(let k=0;k<3;k++){
-  const x=s*(.10+k*.085),pts=[];
-  for(let j=0;j<=6;j++){const y=1.40+j*.078;const nx=x/.49,ny=(y-1.86)/.52;const z=.43*Math.sqrt(Math.max(.08,1-nx*nx-ny*ny))+.004;pts.push([x,y,z]);}
-  tube(toy,pts,.0045,webMat,12);
- }
-}
-for(let j=0;j<4;j++){
- const y=1.57+j*.105,pts=[];
- for(let k=0;k<=10;k++){const x=-.35+k*.07,nx=x/.49,ny=(y-1.86)/.52;const z=.43*Math.sqrt(Math.max(.08,1-nx*nx-ny*ny))+.006;pts.push([x,y,z]);}
- tube(toy,pts,.0045,webMat,16);
-}
-// Proper Spider-Man eye lenses: angular, tapered, outlined; deliberately no pupils.
-function eye(points,z,material){const sh=new THREE.Shape();sh.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)sh.lineTo(points[i][0],points[i][1]);sh.closePath();const g=new THREE.ShapeGeometry(sh,12);const o=new THREE.Mesh(g,material);o.position.z=z;toy.add(o)}
+// Two separate rectangular legs with the characteristic central gap.
 for(const s of [-1,1]){
- const outer=[[s*.045,1.965],[s*.155,2.015],[s*.355,1.955],[s*.29,1.805],[s*.19,1.775],[s*.085,1.835]];
- eye(outer,.468,black);
- const inner=outer.map(([x,y])=>[x*.91,y>2?y-.012:y+.012]);eye(inner,.476,white);
+ box(toy,[s*.205,.43,0],[.36,.55,.38]);
+ box(toy,[s*.205,.145,.055],[.36,.16,.43]);
 }
-// Short, tapered arms; keep shoulder geometry integrated and avoid stacks of spheres.
-for(const s of [-1,1]){
- rod(toy,red,[s*.34,1.23,0],[s*.48,.96,.025],.145,.115);
- ball(toy,red,[s*.49,.88,.07],[.125,.13,.13],18);
-}
-// Short blue legs and compact red boots.
-for(const s of [-1,1]){
- rod(toy,blue,[s*.17,.62,0],[s*.19,.29,.01],.115,.095);
- ball(toy,red,[s*.20,.18,.10],[.145,.11,.20],20);
-}
-// Small raised chest spider mark.
-ball(toy,black,[0,1.12,.279],[.025,.07,.014],14);
-for(const s of [-1,1])for(let k=0;k<2;k++){const y=1.16-k*.075;tube(toy,[[s*.018,y,.29],[s*.075,y+.025,.295],[s*.12,y+.008,.28]],.008,black,8)}
-// Low-profile display stand.
-const base=new THREE.Mesh(new THREE.CylinderGeometry(.72,.77,.11,40),mat(0x26354c,.42));base.position.y=-.075;scene.add(base);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(.67,.012,6,56),mat(0x6986b0,.38));ring.rotation.x=Math.PI/2;ring.position.y=-.01;scene.add(ring);
+// A tiny neutral face print: two dots and a short smile, all dark grey.
+for(const s of [-1,1])part(toy,new THREE.CircleGeometry(.022,8),dark,[s*.115,1.98,.392]);
+const smile=new THREE.Mesh(new THREE.TorusGeometry(.105,.009,4,16,Math.PI),dark);smile.position.set(0,1.88,.394);smile.rotation.z=Math.PI;toy.add(smile);
+// Matte floor and soft, ordinary studio shadows.
+const floor=part(scene,new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0x777b80}),[0,-.035,0]);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
+const base=part(scene,new THREE.CylinderGeometry(.72,.76,.10,24),new THREE.MeshLambertMaterial({color:0x555b62}),[0,-.02,0]);
 let down=false,px=0,py=0,rot=0,tilt=0,dist=5.7,pointers=new Map(),pinchStart=0,pinchDist=dist;
 const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1){down=true;px=e.clientX;py=e.clientY}else if(pointers.size===2){down=false;const a=[...pointers.values()];pinchStart=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);pinchDist=dist}el.setPointerCapture(e.pointerId)});
