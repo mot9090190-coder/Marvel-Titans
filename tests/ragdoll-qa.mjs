@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import path from 'node:path';
+import fs from 'node:fs';
 
 const browser = await chromium.launch({
   headless: true,
@@ -7,9 +8,9 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const pageErrors = [];
-await page.route('**/npm/three@0.160.0/**', route => { const url = new URL(route.request().url()); const relative = url.pathname.split('/three@0.160.0/')[1]; return route.fulfill({ path: path.resolve('node_modules/three', relative) }); });
-await page.route('**/npm/cannon-es@0.20.0/**', route => { const url = new URL(route.request().url()); const relative = url.pathname.split('/cannon-es@0.20.0/')[1]; return route.fulfill({ path: path.resolve('node_modules/cannon-es', relative) }); });
-await page.route('https://cdn.socket.io/4.8.1/socket.io.esm.min.js', route => route.fulfill({ path: path.resolve('node_modules/socket.io-client/dist/socket.io.esm.min.js') }));
+await page.route('**/npm/three@0.160.0/**', route => { const url = new URL(route.request().url()); const relative = url.pathname.split('/three@0.160.0/')[1]; const file = path.resolve('node_modules/three', relative); return fs.existsSync(file) ? route.fulfill({ path: file }) : route.continue(); });
+await page.route('**/npm/cannon-es@0.20.0/**', route => { const url = new URL(route.request().url()); const relative = url.pathname.split('/cannon-es@0.20.0/')[1]; const file = path.resolve('node_modules/cannon-es', relative); return fs.existsSync(file) ? route.fulfill({ path: file }) : route.continue(); });
+await page.route('https://cdn.socket.io/4.8.1/socket.io.esm.min.js', route => { const file = path.resolve('node_modules/socket.io-client/dist/socket.io.esm.min.js'); return fs.existsSync(file) ? route.fulfill({ path: file }) : route.continue(); });
 page.on('pageerror', error => pageErrors.push(error.message));
 
 try {
