@@ -1,0 +1,43 @@
+import { chromium } from 'playwright';
+
+const browser = await chromium.launch({
+  headless: true,
+  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+});
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const pageErrors = [];
+page.on('pageerror', error => pageErrors.push(error.message));
+
+try {
+  await page.goto('http://127.0.0.1:10000/?qa=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForFunction(() => !!window.__FUZZY_QA__, null, { timeout: 90000 });
+  await page.evaluate(async () => { await window.__FUZZY_QA__.start(); });
+  await page.waitForFunction(() => window.__FUZZY_QA__?.state().ready, null, { timeout: 90000 });
+
+  const spawned = await page.evaluate(() => window.__FUZZY_QA__.state());
+  if (!spawned.skeleton || spawned.fallbackVisible) {
+    throw new Error('Skeleton must be the first visible character model; fallback model was visible.');
+  }
+
+  await page.waitForFunction(() => {
+    const bots = window.__FUZZY_QA__?.state().bots || [];
+    return bots.length >= 3 && bots.every(bot => bot.aiTicks > 0);
+  }, null, { timeout: 10000 });
+
+  await page.evaluate(() => window.__FUZZY_QA__.forceDown());
+  await page.waitForFunction(() => {
+    const s = window.__FUZZY_QA__?.state();
+    return s && s.upY > 0.78 && s.bodyY > 1.04 && s.pelvisY > 0.64 && !s.recovering;
+  }, null, { timeout: 15000 });
+
+  await page.evaluate(() => window.__FUZZY_QA__.forceBotDown());
+  await page.waitForFunction(() => {
+    const bot = window.__FUZZY_QA__?.state().bots.find(b => b.alive && b.recovering === false && b.upY > 0.78 && b.bodyY > 1.04 && b.pelvisY > 0.64);
+    return !!bot;
+  }, null, { timeout: 15000 });
+
+  if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join(' | '));
+  console.log(JSON.stringify({ result: 'PASS', spawned, recovered: await page.evaluate(() => window.__FUZZY_QA__.state()) }));
+} finally {
+  await browser.close();
+}
