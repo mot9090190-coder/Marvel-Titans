@@ -147,12 +147,14 @@ io.on('connection', socket => {
     const room = rooms.get(code);
     if (!room) return;
     const targetId = clean(payload?.targetId, 32), action = payload?.action === 'release' ? 'release' : 'grab';
-    if (!targetId || targetId === socket.id || !room.players.has(targetId)) return;
-    if (action === 'grab' && !room.state?.players?.some(p => p.id === socket.id)) return;
+    if (!targetId || targetId === socket.id) return;
+    const isPlayer = room.players.has(targetId), isBot = room.state?.players?.some(p => p.id === targetId && p.bot);
+    if (action === 'grab' && (!isPlayer && !isBot || !room.state?.players?.some(p => p.id === socket.id))) return;
+    if (action === 'release' && !isPlayer && !targetId.startsWith('bot')) return;
     const now = Date.now();
     if (action === 'grab' && now - (socket.data.lastPlayerGrab || 0) < 100) return;
     if (action === 'grab') socket.data.lastPlayerGrab = now;
-    io.to(targetId).emit('game:player-grab', { from: socket.id, action });
+    io.to(isPlayer ? targetId : room.hostId).emit('game:player-grab', { from: socket.id, targetId, action });
   });
 
   socket.on('game:chat', payload => {
