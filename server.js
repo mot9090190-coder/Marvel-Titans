@@ -36,6 +36,7 @@ function leaveRoom(socket) {
   const room = rooms.get(code);
   if (room) {
     room.players.delete(socket.id);
+    room.snapshots?.delete(socket.id);
     socket.to(code).emit('game:player-left', { id: socket.id });
     if (!room.players.size) {
       rooms.delete(code);
@@ -54,7 +55,7 @@ io.on('connection', socket => {
     leaveRoom(socket);
     let code = roomCode();
     while (rooms.has(code)) code = roomCode();
-    const room = { code, hostId: socket.id, players: new Map(), state: null, createdAt: Date.now() };
+    const room = { code, hostId: socket.id, players: new Map(), snapshots: new Map(), state: null, createdAt: Date.now() };
     rooms.set(code, room);
     joinRoom(socket, room, name, ack);
   });
@@ -87,7 +88,10 @@ io.on('connection', socket => {
       qx: finite(p.qx), qy: finite(p.qy), qz: finite(p.qz), qw: finite(p.qw), alive: p.alive !== false,
       bot: Boolean(p.bot), color: Math.max(0, Math.min(0xffffff, Number(p.color) || 0x888888))
     }));
-    room.state = { players, sentAt: Date.now() };
+    room.snapshots.set(socket.id, players);
+    const combined = new Map();
+    for (const snapshot of room.snapshots.values()) for (const player of snapshot) combined.set(player.id, player);
+    room.state = { players: [...combined.values()].slice(0, 24), sentAt: Date.now() };
     socket.to(code).volatile.emit('game:state', room.state);
   });
 
