@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#11151d"><title>FuzzyJine 3D</title>
 <style>
-:root{--bg:#11151d;--panel:#1b2230;--line:#39465b;--txt:#f4f7fb;--muted:#9ca9bd;--accent:#f3bd52}
+:root{--bg:#17202b;--panel:#202d3a;--line:#526477;--txt:#f2f5f8;--muted:#aebbc8;--accent:#d66b5b}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,Arial;touch-action:none}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-#menu{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 20%,#29374c 0,#141a25 58%,#0d1118 100%);padding:16px}
-.panel{width:min(760px,96vw);max-height:94vh;overflow:auto;background:#151c28ed;border:1px solid #46546a;border-radius:22px;padding:clamp(16px,4vw,30px);box-shadow:0 24px 80px #0009}
+#menu{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 8%,#40566b 0,#202e3c 52%,#121b25 100%);padding:16px}
+.panel{width:min(760px,96vw);max-height:94vh;overflow:auto;background:linear-gradient(145deg,#263747f5,#172431f5);border:1px solid #718397;border-radius:12px;padding:clamp(16px,4vw,30px);box-shadow:0 24px 80px #0009}
 .logo{font-weight:1000;font-size:clamp(30px,7vw,58px);letter-spacing:-.06em;line-height:.95}.logo span{color:var(--accent)}.sub{color:var(--muted);margin:10px 0 22px;font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px;margin:8px 0}.field select,.field input{width:100%;background:#0d131d;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
 button{border:1px solid #53627a;background:#263348;color:white;border-radius:12px;padding:12px 14px;font-weight:800;font-size:14px;cursor:pointer}button.primary{background:var(--accent);color:#19160f;border-color:#ffdc91}button:active{transform:scale(.98)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
@@ -20,7 +20,7 @@ button{border:1px solid #53627a;background:#263348;color:white;border-radius:12p
 @media(max-width:560px){.grid{grid-template-columns:1fr 1fr}.panel{padding:16px}.sub{margin-bottom:12px}#chat{width:42vw}}
 </style></head><body>
 <div id="game"></div><div id="rotate">Поверни устройство горизонтально<br><br>FuzzyJine 3D</div>
-<div id="menu"><div class="panel"><div class="logo">FUZZYJINE <span>3D</span></div><div class="sub">Физический арена-бrawler · играй с ботами или создавай комнату</div>
+<div id="menu"><div class="panel"><div class="logo">FUZZYJINE <span>3D</span></div>
 <div class="grid">
 <label class="field">Режим<select id="mode"><option value="melee">Melee — каждый сам за себя</option><option value="gang">Gang — команды</option><option value="survival">Waves — волны ботов</option><option value="last">Last One Standing — последний на арене</option><option value="soccer">Fuzzy Ball — футбол с физикой</option></select></label>
 <label class="field">Карта<select id="map"><option value="lifts">Два лифта</option><option value="tower">Небоскрёб</option><option value="ring">Ринг</option><option value="reactor">Реактор</option></select></label>
@@ -29,9 +29,9 @@ button{border:1px solid #53627a;background:#263348;color:white;border-radius:12p
 </div>
 <div class="actions"><button class="primary" id="play">ИГРАТЬ С БОТАМИ</button><button id="create">СОЗДАТЬ КОМНАТУ</button></div>
 <div class="actions"><input id="roomcode" maxlength="100" placeholder="Полный код комнаты" style="flex:2;min-width:0;background:#0d131d;color:white;border:1px solid #39465b;border-radius:10px;padding:12px"><button id="join">ВОЙТИ</button></div>
-<div class="note">Управление: левый мини-джойстик — движение; X — прыжок (удерживай для рывка); ○ левая рука; □ правая рука; △ захват / зацеп. На ПК: WASD, Space, J, K, E. Онлайн-комнаты работают через общий сервер. Код комнаты можно отправить друзьям; сообщения ботам видят все игроки комнаты.</div>
+
 </div></div>
-<div id="hud"><div class="top"><div class="pill" id="status">FuzzyJine 3D</div><div class="topright"><button id="chatToggle">ЧАТ</button><button id="leave">МЕНЮ</button></div></div><div id="toast">Удерживай позицию!</div><div id="chat"><div id="chatlog"></div><div id="chatrow"><input id="chatinput" maxlength="90" placeholder="Сообщение..."><button id="send">➤</button></div></div><div id="controls"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="pad"><div class="btn grab" data-act="grab">△</div><div class="btn left" data-act="left">○</div><div class="btn right" data-act="right">□</div><div class="btn jump" data-act="jump">×</div></div></div></div>
+<div id="hud"><div class="top"><div class="pill" id="status">FuzzyJine 3D</div><div class="topright"><button id="chatToggle">ЧАТ</button><button id="leave">МЕНЮ</button></div></div><div id="toast" style="display:none"></div><div id="chat"><div id="chatlog"></div><div id="chatrow"><input id="chatinput" maxlength="90" placeholder="Сообщение..."><button id="send">➤</button></div></div><div id="controls"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="pad"><div class="btn grab" data-act="grab">△</div><div class="btn left" data-act="left">○</div><div class="btn right" data-act="right">□</div><div class="btn jump" data-act="jump">×</div></div></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
@@ -113,8 +113,10 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
  addJoint(p,torso,pelvis,'cone',v(0,-.36,0),v(0,.15,0),Math.PI/7);
  p.armLB=p.arms[0].lower.body;p.armRB=p.arms[1].lower.body;p.legLB=p.legs[0].lower.body;p.legRB=p.legs[1].lower.body;
  // Prevent a ragdoll from colliding with its own limbs; keep collisions with the arena, props and other players.
- const collisionGroup=1 << (players.length+1);for(const b of p.rigBodies){b.collisionFilterGroup=collisionGroup;b.collisionFilterMask=~collisionGroup;b.addEventListener('collide',e=>{const c=e.contact;if(!c||!c.ni)return;const up=c.bi===b?-c.ni.y:c.ni.y;if(up>.45&&b.velocity.y<2.5)p.grounded=true})}
- players.push(p);return p;
+ // Spawn the complete joint chain above the floor; feet and shins previously intersected the arena at frame zero.
+  for(const b of p.rigBodies){b.position.y+=.52;b.previousPosition.y+=.52;b.aabbNeedsUpdate=true;b.wakeUp()}
+  const collisionGroup=1 << (players.length+1);for(const b of p.rigBodies){b.collisionFilterGroup=collisionGroup;b.collisionFilterMask=~collisionGroup;b.addEventListener('collide',e=>{const c=e.contact;if(!c||!c.ni)return;const up=c.bi===b?-c.ni.y:c.ni.y;if(up>.45&&b.velocity.y<2.5)p.grounded=true})}
+ p.recoveryCooldown=0;p.downTime=0;players.push(p);return p;
 }
 function syncPlayers(){for(const p of players){for(const part of p.rigMeshes){part.mesh.position.set(part.body.position.x,part.body.position.y,part.body.position.z);part.mesh.quaternion.set(part.body.quaternion.x,part.body.quaternion.y,part.body.quaternion.z,part.body.quaternion.w)}p.root.position.set(p.body.position.x,p.body.position.y,p.body.position.z);p.root.quaternion.set(p.body.quaternion.x,p.body.quaternion.y,p.body.quaternion.z,p.body.quaternion.w)}}
 function removePlayerRig(p){if(!p)return;if(remoteGrabs.has(p.id)){world.removeConstraint(remoteGrabs.get(p.id));remoteGrabs.delete(p.id)}if(remotePlayerGrabs.has(p.id)){world.removeConstraint(remotePlayerGrabs.get(p.id));remotePlayerGrabs.delete(p.id)}for(const [id,c] of remotePlayerGrabs)if(c.bodyA===p.body||c.bodyB===p.body){world.removeConstraint(c);remotePlayerGrabs.delete(id)}if(p===localPlayer){for(const c of remotePlayerGrabs.values())world.removeConstraint(c);remotePlayerGrabs.clear()}if(grabbed&&(grabbed.owner===p||(p.rigBodies||[]).includes(grabbed.body)))releaseGrab();for(const c of p.constraints||[])world.removeConstraint(c);for(const b of p.rigBodies||[p.body,p.headB])world.removeBody(b);for(const part of p.rigMeshes||[])scene.remove(part.mesh);scene.remove(p.root);}
@@ -139,7 +141,7 @@ function startGame(online=false){roundTime=0;propIdCounter=0;propHitTimes.clear(
  world=new CANNON.World({gravity:v(0,-18,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=12;world.defaultContactMaterial.friction=.55;world.defaultContactMaterial.restitution=.05;clock=new THREE.Clock();
  buildMap();buildArenaDetail();localPlayer=makePlayer($('nickname').value||'Player',0x3989e8,0,0,false,socket?.id||'local');
  const count=online?(host?Number($('bots').value):0):Number($('bots').value);for(let i=0;i<count;i++)makePlayer(['Bumble','Noodle','Pogo','Mango','Wobble','Tiko','Bop'][i%7],[0xf0784e,0x9b79db,0xe0b64b,0x50b58a,0xe16f9b,0x70b7c4,0xa5a9b1][i%7],(Math.random()-.5)*8,(Math.random()-.5)*6,true,'bot'+i);
- started=true;$('menu').style.display='none';$('hud').style.display='block';$('controls').style.display='block';$('chat').style.display='block';$('status').textContent=mode.toUpperCase()+' · '+mapName.toUpperCase();say('Раунд начался!');
+ started=true;$('menu').style.display='none';$('hud').style.display='block';$('controls').style.display='block';$('chat').style.display='block';$('status').textContent=mode.toUpperCase()+' · '+mapName.toUpperCase();
  if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});
  animate();
 }
@@ -152,15 +154,16 @@ function releaseGrab(){if(!grabbed)return;if(grabbed.remote&&socket?.connected)s
 function grab(p){if(grabbed){if(grabbed.owner===p){releaseGrab();say('Отпущено')}return}
  let best=null,bestPlayer=null,d=1.5;for(const b of props){if((!b.mass&&!b.userData.netDynamic)||b.userData.kind==='hazard')continue;const n=p.body.position.distanceTo(b.position);if(n<d){d=n;best=b;bestPlayer=null}}
  for(const q of players){if(q!==p&&q.alive){const n=p.body.position.distanceTo(q.body.position);if(n<d){d=n;best=q.body;bestPlayer=q}}}
- if(best){const hand=p.armLB||p.body,c=new CANNON.PointToPointConstraint(hand,v(0,-.2,-.025),best,v(0,0,0));world.addConstraint(c);p.constraints.push(c);const remote=Boolean(best.userData?.netDynamic&&!host&&socket?.connected),remotePlayerId=bestPlayer?.remote&&socket?.connected?bestPlayer.id:null;grabbed={owner:p,body:best,constraint:c,remote,targetId:best.userData?.netId,remotePlayerId};if(remote)socket.emit('game:prop-grab',{id:best.userData.netId,action:'grab'});if(remotePlayerId)socket.emit('game:player-grab',{targetId:remotePlayerId,action:'grab'});say('Захват рукой! Нажми △ ещё раз, чтобы отпустить')}
+ if(best){const hand=p.armLB||p.body,c=new CANNON.PointToPointConstraint(hand,v(0,-.2,-.025),best,v(0,0,0));world.addConstraint(c);p.constraints.push(c);const remote=Boolean(best.userData?.netDynamic&&!host&&socket?.connected),remotePlayerId=bestPlayer?.remote&&socket?.connected?bestPlayer.id:null;grabbed={owner:p,body:best,constraint:c,remote,targetId:best.userData?.netId,remotePlayerId};if(remote)socket.emit('game:prop-grab',{id:best.userData.netId,action:'grab'});if(remotePlayerId)socket.emit('game:player-grab',{targetId:remotePlayerId,action:'grab'});say('Захват!')}
 }
-function botThink(p,dt){if(!p.alive)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}const targets=players.filter(q=>q!==p&&q.alive);if(!targets.length)return;
+function recoverRagdoll(p,dt){if(!p?.alive)return;p.recoveryCooldown=Math.max(0,(p.recoveryCooldown||0)-dt);const up=p.body.quaternion.vmult(v(0,1,0));const tilt=Math.hypot(up.x,up.z);if(up.y<.94){p.body.applyTorque(v(up.z*30,-p.body.angularVelocity.y*2,-up.x*30));p.pelvis.applyTorque(v(up.z*13,-p.pelvis.angularVelocity.y,-up.x*13));p.downTime=(p.downTime||0)+dt}else p.downTime=0;if(p.downTime>1.25&&p.recoveryCooldown<=0){p.body.applyImpulse(v(0,Math.min(9,4+tilt*5),0),p.body.position);p.pelvis.applyImpulse(v(0,2.5,0),p.pelvis.position);p.recoveryCooldown=1.1;p.downTime=0}}
+ function botThink(p,dt){if(!p.alive)return;recoverRagdoll(p,dt);if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}const targets=players.filter(q=>q!==p&&q.alive);if(!targets.length)return;
  const target=targets.sort((a,b)=>p.body.position.distanceTo(a.body.position)-p.body.position.distanceTo(b.body.position))[0];const dx=target.body.position.x-p.body.position.x,dz=target.body.position.z-p.body.position.z,d=Math.hypot(dx,dz)||1;
  p.body.applyForce(v(dx/d*17,0,dz/d*17),p.body.position);animateLocomotion(p,dx/d,dz/d,dt);
  if(d<1.5&&Math.random()<dt*1.6)attack(p,Math.random()<.5?'left':'right');
  if(players.filter(q=>q.alive).length===2&&!allianceSaid&&mode!=='gang'){allianceSaid=true;say('Последние два игрока на арене!');}
 }
-function updatePlayer(dt){if(!localPlayer?.alive)return;const p=localPlayer;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}let x=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=stick.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=actions.jump||keys.Space?34:20;p.body.applyForce(v(x*speed,0,z*speed),p.body.position);animateLocomotion(p,x,z,dt,actions.jump||keys.Space?1.4:1);
+function updatePlayer(dt){if(!localPlayer?.alive)return;const p=localPlayer;recoverRagdoll(p,dt);if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}let x=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=stick.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=actions.jump||keys.Space?34:20;p.body.applyForce(v(x*speed,0,z*speed),p.body.position);animateLocomotion(p,x,z,dt,actions.jump||keys.Space?1.4:1);
  const jumpDown=actions.jump||keys.Space;if(!jumpDown)p.jumpLock=false;if(jumpDown&&p.grounded&&!p.jumpLock){p.body.applyImpulse(v(x*1.5,8,z*1.5),p.body.position);p.grounded=false;p.jumpLock=true}
  if(actions.left||keys.KeyJ){attack(p,'left');actions.left=false}if(actions.right||keys.KeyK){attack(p,'right');actions.right=false}if(actions.grab||keys.KeyE){grab(p);actions.grab=false}
  if(hook){const d=hook.distanceTo(p.body.position);if(d<1.1)hook=null;else p.body.applyForce(v((hook.x-p.body.position.x)*12,Math.max(0,(hook.y-p.body.position.y))*15,(hook.z-p.body.position.z)*12),p.body.position)}
