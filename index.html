@@ -54,6 +54,148 @@ function addSphere(x,y,z,r,color,mass=0,kind='solid'){const mesh=new THREE.Mesh(
 const physMat=new CANNON.Material('solid');
 function staticPlane(x,y,z,sx,sy,sz,color){return addBox(x,y,z,sx,sy,sz,color,0)}
 function addCylinderRoller(x,y,z,length,color){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,length,16),mat(color,.45));mesh.rotation.z=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);const body=new CANNON.Body({mass:0,shape:new CANNON.Cylinder(.48,.48,length,16),position:v(x,y,z)});body.quaternion.setFromEuler(0,0,Math.PI/2);world.addBody(body);props.push(body);body.userData={mesh,kind:'roller',netId:'prop'+(propIdCounter++),netDynamic:false}}
+
+const SET_PALETTE={
+ lifts:{top:0x10233e,bottom:0x79a9c8,fog:0x334f68,accent:0x49b7d0},
+ tower:{top:0x163a66,bottom:0xb5d9ee,fog:0x7899b1,accent:0xffc66d},
+ ring:{top:0x100f28,bottom:0x563c67,fog:0x29263f,accent:0xffb84e},
+ reactor:{top:0x211b24,bottom:0x9a5732,fog:0x49352f,accent:0xffa52e},
+ trucks:{top:0x27364e,bottom:0xe49b68,fog:0x66566a,accent:0xf0c36b},
+ subway:{top:0x101c32,bottom:0x3d7184,fog:0x263b50,accent:0x42c5b5},
+ wheel:{top:0x34284f,bottom:0xf1a46f,fog:0x70556c,accent:0xffd16d},
+ containers:{top:0x1a3550,bottom:0x7eafbd,fog:0x3c5c6c,accent:0xf2b55e},
+ blimp:{top:0x3e83b2,bottom:0xc5e5e8,fog:0x91b6c2,accent:0xf2c879},
+ billboard:{top:0x171c3b,bottom:0xc06b72,fog:0x5b435d,accent:0xffd27d},
+ girders:{top:0x245078,bottom:0xa9c8d9,fog:0x66899c,accent:0xf4b95d},
+ buoy:{top:0x12617a,bottom:0x72c5c2,fog:0x2e7782,accent:0xffd36d},
+ grind:{top:0x302b32,bottom:0x82746a,fog:0x514c4b,accent:0xd8a46d},
+ incinerator:{top:0x281b25,bottom:0xb65b35,fog:0x694332,accent:0xff9b36},
+ chutes:{top:0x193b47,bottom:0x91b7a7,fog:0x486a63,accent:0xe8c36b},
+ vents:{top:0x1b3144,bottom:0x7b9ca7,fog:0x405867,accent:0x78c5d2},
+ gondola:{top:0x356b9b,bottom:0xd4e7ed,fog:0x91b5c5,accent:0xffd078},
+ crane:{top:0x294b68,bottom:0xd89a63,fog:0x6e6870,accent:0xffc45d},
+ trawler:{top:0x132b43,bottom:0x6c9da5,fog:0x3d626d,accent:0xe8bd6d}
+};
+function buildAtmosphere(){
+ const c=SET_PALETTE[mapName]||SET_PALETTE.lifts;
+ scene.background=new THREE.Color(c.bottom);scene.fog=new THREE.Fog(c.fog,30,88);
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(85,32,18),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{top:{value:new THREE.Color(c.top)},bottom:{value:new THREE.Color(c.bottom)}},vertexShader:'varying vec3 vWorld; void main(){vec4 w=modelMatrix*vec4(position,1.0);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:'uniform vec3 top;uniform vec3 bottom;varying vec3 vWorld;void main(){float h=clamp(normalize(vWorld).y*.5+.5,0.0,1.0);h=smoothstep(0.0,1.0,h);gl_FragColor=vec4(mix(bottom,top,h),1.0);}' }));
+ sky.name='themed-sky-dome';scene.add(sky);
+ const accent=c.accent;
+ for(let i=0;i<5;i++){const glow=new THREE.Mesh(new THREE.SphereGeometry(1.8+i*.55,12,8),new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.018,depthWrite:false}));glow.position.set(-28+i*13,14+(i%2)*7,-42);scene.add(glow)}
+}
+const PBOX=(x,y,z,w,h,d,color)=>({k:'b',x,y,z,w,h,d,color});
+const PSPH=(x,y,z,r,color)=>({k:'s',x,y,z,r,color});
+const SET_OBJECTS={
+ chair:[PBOX(0,.48,0,.58,.12,.58,0x7d5d46),PBOX(0,.88,-.22,.58,.68,.12,0x8c674b),PBOX(-.23,.23,0,.09,.46,.09,0x4a5660),PBOX(.23,.23,0,.09,.46,.09,0x4a5660),PBOX(-.23,.23,.23,.09,.46,.09,0x4a5660),PBOX(.23,.23,.23,.09,.46,.09,0x4a5660)],
+ stool:[PBOX(0,.5,0,.58,.14,.58,0xb17b4f),PBOX(-.2,.24,-.2,.09,.48,.09,0x59636a),PBOX(.2,.24,-.2,.09,.48,.09,0x59636a),PBOX(-.2,.24,.2,.09,.48,.09,0x59636a),PBOX(.2,.24,.2,.09,.48,.09,0x59636a)],
+ table:[PBOX(0,.85,0,1.65,.16,1.05,0x8b6449),PBOX(-.68,.4,-.38,.12,.8,.12,0x48515a),PBOX(.68,.4,-.38,.12,.8,.12,0x48515a),PBOX(-.68,.4,.38,.12,.8,.12,0x48515a),PBOX(.68,.4,.38,.12,.8,.12,0x48515a)],
+ desk:[PBOX(0,.82,0,1.9,.14,.85,0x6c513f),PBOX(-.78,.4,-.28,.13,.8,.13,0x59636b),PBOX(.78,.4,-.28,.13,.8,.13,0x59636b),PBOX(-.78,.4,.28,.13,.8,.13,0x59636b),PBOX(.78,.4,.28,.13,.8,.13,0x59636b),PBOX(-.45,.56,0,.62,.42,.62,0x72543f)],
+ bench:[PBOX(0,.62,0,2.1,.16,.58,0x9a704d),PBOX(-.8,.3,0,.12,.6,.48,0x4c5a62),PBOX(.8,.3,0,.12,.6,.48,0x4c5a62),PBOX(0,.95,-.22,2.1,.62,.12,0x9a704d)],
+ sofa:[PBOX(0,.35,0,2.2,.48,.88,0x536f86),PBOX(0,.72,-.34,2.2,.68,.22,0x415c73),PBOX(-.98,.63,0,.24,.65,.9,0x48647c),PBOX(.98,.63,0,.24,.65,.9,0x48647c)],
+ locker:[PBOX(0,1,0,.9,2,.62,0x526d79),PBOX(-.27,1, -.32,.035,1.65,.025,0xa8b9bd),PBOX(.27,1,-.32,.035,1.65,.025,0xa8b9bd),PBOX(0,1.75,-.34,.75,.045,.035,0xd4a75f)],
+ cabinet:[PBOX(0,.85,0,1.15,1.7,.65,0x725d4e),PBOX(-.28,.85,-.34,.035,1.5,.035,0xc6a77b),PBOX(.28,.85,-.34,.035,1.5,.035,0xc6a77b),PBOX(0,.85,-.37,.06,.12,.06,0xd7bd87)],
+ bookshelf:[PBOX(0,1.05,0,1.5,2.1,.42,0x684e3d),PBOX(0,.4,-.02,1.42,.07,.4,0xb28a5e),PBOX(0,1.05,-.02,1.42,.07,.4,0xb28a5e),PBOX(0,1.7,-.02,1.42,.07,.4,0xb28a5e),PBOX(-.38,.75,-.12,.18,.55,.22,0x4e7181),PBOX(.28,1.35,-.12,.22,.55,.22,0x9a674e)],
+ vending:[PBOX(0,1.1,0,.95,2.2,.78,0x3c7183),PBOX(0,1.25,-.41,.72,1.05,.035,0x8dc2b8),PBOX(.28,.45,-.41,.18,.14,.04,0x253b48),PBOX(-.28,.45,-.41,.18,.14,.04,0xd6a957)],
+ trashbin:[PBOX(0,.48,0,.68,.95,.68,0x526c68),PBOX(0,.98,0,.74,.12,.74,0x293e46),PBOX(0,1.05,0,.3,.06,.3,0x8aa29b)],
+ lamp:[PBOX(0,1.45,0,.16,2.9,.16,0x485765),PBOX(0,2.95,0,.62,.16,.62,0x273c4b),PSPH(0,2.78,0,.24,0xffd27b)],
+ floorlamp:[PBOX(0,.12,0,.6,.18,.6,0x4e5960),PBOX(0,1.15,0,.09,2.1,.09,0x59636b),PBOX(0,2.2,0,.5,.32,.5,0xe3c98a)],
+ barrel:[PSPH(0,.56,0,.48,0x9a6540),PBOX(0,.2,0,.78,.16,.78,0x7a5039),PBOX(0,.92,0,.78,.14,.78,0x7a5039),PBOX(0,.56,-.4,.08,.8,.08,0x4c5962)],
+ crate:[PBOX(0,.48,0,.92,.92,.92,0x9a754d),PBOX(0,.48,-.48,.08,.82,.04,0xd0ad70),PBOX(-.48,.48,0,.04,.82,.08,0xd0ad70),PBOX(.48,.48,0,.04,.82,.08,0xd0ad70)],
+ pallet:[PBOX(0,.12,0,1.5,.16,1.1,0x98734f),PBOX(-.48,.25,-.35,.18,.18,.18,0x604a39),PBOX(.48,.25,-.35,.18,.18,.18,0x604a39),PBOX(-.48,.25,.35,.18,.18,.18,0x604a39),PBOX(.48,.25,.35,.18,.18,.18,0x604a39)],
+ toolbox:[PBOX(0,.35,0,.9,.55,.55,0xb65e3e),PBOX(0,.68,0,.94,.12,.58,0x394b57),PBOX(0,.77,-.02,.34,.12,.08,0xd2b16b)],
+ trafficcone:[PBOX(0,.12,0,.52,.12,.52,0xe56c3e),PBOX(0,.43,0,.28,.55,.28,0xf17c43),PBOX(0,.76,0,.12,.18,.12,0xf2e2c8)],
+ bollard:[PBOX(0,.55,0,.2,1.1,.2,0xd3a74e),PBOX(0,.12,0,.42,.2,.42,0x4d5a60),PBOX(0,.88,0,.22,.16,.22,0xefe0bd)],
+ roadbarrier:[PBOX(0,.48,0,2.1,.22,.42,0xd45f48),PBOX(-.78,.23,0,.14,.46,.42,0x4b5960),PBOX(.78,.23,0,.14,.46,.42,0x4b5960),PBOX(0,.48,-.23,1.7,.08,.04,0xf0d6a0)],
+ fence:[PBOX(0,.9,0,2.2,.12,.14,0x627c86),PBOX(-1,.5,0,.12,1,.14,0x627c86),PBOX(0,.5,0,.12,1,.14,0x627c86),PBOX(1,.5,0,.12,1,.14,0x627c86),PBOX(0,.22,0,2.2,.1,.14,0x627c86)],
+ ladder:[PBOX(-.38,1,0,.12,2,.12,0x9aa7aa),PBOX(.38,1,0,.12,2,.12,0x9aa7aa),PBOX(0,.2,0,.8,.09,.12,0xb5c0c1),PBOX(0,.55,0,.8,.09,.12,0xb5c0c1),PBOX(0,.9,0,.8,.09,.12,0xb5c0c1),PBOX(0,1.25,0,.8,.09,.12,0xb5c0c1),PBOX(0,1.6,0,.8,.09,.12,0xb5c0c1)],
+ scaffold:[PBOX(-.8,1,0,.12,2,.12,0x697d89),PBOX(.8,1,0,.12,2,.12,0x697d89),PBOX(0,1.8,0,1.8,.12,.12,0x697d89),PBOX(0,.2,0,1.8,.12,.12,0x697d89),PBOX(0,1,0,1.6,.1,.8,0x9a815f)],
+ controlpanel:[PBOX(0,.9,0,1.3,1.8,.55,0x455e6c),PBOX(0,1.15,-.3,.98,.72,.05,0x182b3b),PSPH(-.32,1.45,-.34,.09,0x56c5a8),PSPH(0,1.45,-.34,.09,0xe2b24d),PSPH(.32,1.45,-.34,.09,0xe36a57)],
+ monitor:[PBOX(0,.78,0,.95,.66,.12,0x273b4c),PBOX(0,.8,-.08,.78,.48,.035,0x5caaa8),PBOX(0,.32,0,.13,.35,.13,0x485b64),PBOX(0,.13,0,.6,.1,.38,0x59656b)],
+ serverrack:[PBOX(0,1.1,0,1,2.2,.72,0x273a4a),PBOX(0,1.1,-.38,.84,1.9,.04,0x526a78),PSPH(-.28,1.7,-.42,.055,0x5ac9a8),PSPH(0,1.7,-.42,.055,0x5ac9a8),PSPH(.28,1.7,-.42,.055,0xd9ad59)],
+ generator:[PBOX(0,.62,0,1.5,1.24,.9,0x596b68),PBOX(0,1.3,0,1.2,.12,.7,0x354953),PBOX(-.5,.68,-.48,.3,.7,.08,0xb36a43),PBOX(.48,.68,-.48,.3,.7,.08,0xb36a43)],
+ radiator:[PBOX(0,.65,0,1.1,1.3,.22,0xb4c1bd),PBOX(-.36,.65,-.14,.08,1.12,.08,0x75898b),PBOX(0,.65,-.14,.08,1.12,.08,0x75898b),PBOX(.36,.65,-.14,.08,1.12,.08,0x75898b)],
+ fan:[PBOX(0,.55,0,.85,1.1,.25,0x556b77),PSPH(0,.55,-.17,.2,0x9ab0b6),PBOX(0,.55,-.2,.65,.08,.05,0xc5d0cd),PBOX(0,.55,-.2,.08,.65,.05,0xc5d0cd)],
+ acunit:[PBOX(0,.55,0,1.15,1.1,.55,0xd0d8d5),PBOX(0,.55,-.29,.85,.62,.04,0x6c8990),PBOX(-.38,.55,-.32,.06,.5,.04,0x354f5a),PBOX(.38,.55,-.32,.06,.5,.04,0x354f5a)],
+ speaker:[PBOX(0,.65,0,.62,1.3,.48,0x273746),PSPH(0,.82,-.25,.2,0x9eabb1),PSPH(0,.36,-.25,.12,0x596f7b)],
+ spotlight:[PBOX(0,1.2,0,.72,.48,.72,0x4d5d6a),PBOX(0,.9,0,.18,.5,.18,0x78878a),PBOX(0,.55,0,.8,.12,.8,0x4d5d6a)],
+ sign:[PBOX(0,1.05,0,1.4,.8,.12,0x2c5265),PBOX(0,.5,0,.12,1,.12,0x71848b),PBOX(0,1.05,-.08,1.15,.56,.04,0xd4b66e)],
+ hydrant:[PBOX(0,.42,0,.48,.84,.48,0xc74e42),PBOX(0,.92,0,.35,.2,.35,0xd4a64e),PBOX(-.28,.55,0,.18,.25,.18,0xd4a64e),PBOX(.28,.55,0,.18,.25,.18,0xd4a64e)],
+ lifering:[PSPH(0,.65,0,.48,0xd75d43),PSPH(0,.65,0,.3,0xefe1c6)],
+ buoy:[PSPH(0,.48,0,.42,0xe4a64f),PBOX(0,.92,0,.12,.6,.12,0xece3c6),PBOX(0,.2,0,.62,.12,.62,0x4a7580)],
+ anchor:[PBOX(0,.65,0,.16,1.3,.16,0x586b78),PBOX(0,1.1,0,.9,.14,.14,0x586b78),PBOX(-.38,.18,0,.14,.5,.14,0x586b78),PBOX(.38,.18,0,.14,.5,.14,0x586b78),PBOX(0,.12,0,1.2,.14,.14,0x586b78)],
+ netcrate:[PBOX(0,.5,0,1,.9,1,0x7a6a51),PBOX(0,.5,-.52,.04,.9,.04,0xc3b58f),PBOX(0,.5,.52,.04,.9,.04,0xc3b58f),PBOX(-.52,.5,0,.04,.9,.04,0xc3b58f),PBOX(.52,.5,0,.04,.9,.04,0xc3b58f)],
+ fishbox:[PBOX(0,.38,0,1.1,.72,.72,0x6c8b87),PBOX(0,.78,0,1.14,.08,.76,0xd2b56f),PBOX(-.38,.42,-.38,.08,.5,.05,0xd0d8c7),PBOX(.38,.42,-.38,.08,.5,.05,0xd0d8c7)],
+ lifeboat:[PBOX(0,.28,0,2.1,.42,.92,0xe3a64d),PBOX(0,.62,-.2,1.4,.32,.5,0xece0c5),PBOX(-.85,.4,0,.16,.4,.9,0xb74f3e),PBOX(.85,.4,0,.16,.4,.9,0xb74f3e)],
+ telescope:[PBOX(0,1.05,0,.16,1.1,.16,0x697d87),PBOX(0,1.65,0,.9,.22,.22,0x506c7c),PBOX(.4,1.65,0,.2,.32,.32,0x9cc2c5),PBOX(0,.48,0,.65,.12,.65,0x596b70)],
+ plant:[PBOX(0,.22,0,.62,.44,.62,0x9a6c4e),PBOX(0,.75,0,.12,.9,.12,0x477e5c),PSPH(-.2,.88,0,.24,0x5a9a68),PSPH(.2,.98,.05,.22,0x6eaa72),PSPH(0,1.18,-.08,.23,0x4e875e)],
+ planter:[PBOX(0,.28,0,1.3,.56,.7,0x8a6b52),PBOX(0,.59,0,1.2,.08,.62,0x594c3d),PSPH(-.35,.85,0,.24,0x4d8d61),PSPH(0,.94,0,.26,0x609b69),PSPH(.35,.84,0,.23,0x4d8d61)],
+ ticketgate:[PBOX(0,.52,0,.85,1.04,.5,0x536e7a),PBOX(0,1.1,0,.9,.12,.55,0x354d5b),PBOX(0,.62,-.28,.6,.06,.05,0x66c5b7),PBOX(.55,.7,0,.7,.08,.08,0xd4ad61)],
+ turnstile:[PBOX(0,.55,0,.3,1.1,.3,0x667982),PBOX(0,1.05,0,.72,.12,.72,0x9ba7a7),PBOX(.38,.78,0,.76,.08,.08,0xd0b46c),PBOX(-.38,.78,0,.76,.08,.08,0xd0b46c)],
+ metrobench:[PBOX(0,.62,0,1.8,.14,.48,0x6c8891),PBOX(-.68,.32,0,.12,.64,.45,0x465b66),PBOX(.68,.32,0,.12,.64,.45,0x465b66),PBOX(0,.92,-.17,1.8,.55,.1,0x6c8891)],
+ wallclock:[PBOX(0,1.2,0,.7,.7,.12,0x3e5665),PSPH(0,1.2,-.08,.27,0xd6c89f),PBOX(0,1.2,-.36,.04,.22,.025,0x364b58)],
+ watercooler:[PBOX(0,.7,0,.55,1.4,.55,0x5b7c89),PSPH(0,1.55,0,.28,0x77b5bd),PBOX(0,.22,0,.5,.18,.5,0x354b56)],
+ fridge:[PBOX(0,1,0,.9,2,.8,0xb8c4c3),PBOX(0,1,-.42,.82,1.9,.04,0xdce2da),PBOX(.28,1.25,-.46,.05,.35,.06,0x5a6a70),PBOX(.28,.62,-.46,.05,.25,.06,0x5a6a70)],
+ bed:[PBOX(0,.36,0,1.7,.22,2.1,0x7d604b),PBOX(0,.58,0,1.55,.24,1.95,0x8ea6ac),PBOX(0,.76,-.72,1.5,.22,.5,0xd7d4c7),PBOX(-.72,.2,-.85,.12,.4,.12,0x5b4a3f),PBOX(.72,.2,-.85,.12,.4,.12,0x5b4a3f)],
+ punchingbag:[PBOX(0,1,0,.68,1.8,.68,0x9c4f45),PBOX(0,1.92,0,.72,.14,.72,0x3c4a53),PBOX(0,2.15,0,.08,.42,.08,0x9ba8a9)],
+ toolcart:[PBOX(0,.52,0,1.2,.82,.65,0x697d82),PBOX(0,.98,0,1.25,.1,.7,0x354c56),PBOX(-.38,.05,.2,.18,.18,.18,0x303d43),PBOX(.38,.05,.2,.18,.18,.18,0x303d43),PBOX(0,.7,-.34,.85,.38,.05,0x9d6b48)],
+ conveyor:[PBOX(0,.58,0,2.2,.18,1,0x4b606a),PBOX(-.85,.28,0,.14,.56,.95,0x77868a),PBOX(.85,.28,0,.14,.56,.95,0x77868a),PBOX(0,.7,-.52,2.1,.1,.1,0x9faeb0),PBOX(0,.7,.52,2.1,.1,.1,0x9faeb0)],
+ press:[PBOX(0,.2,0,1.6,.4,1.2,0x556b78),PBOX(0,1.4,0,1.3,.18,1,0xb26b45),PBOX(-.58,.8,0,.16,1.2,.16,0x77888b),PBOX(.58,.8,0,.16,1.2,.16,0x77888b),PBOX(0,.85,0,.72,.75,.72,0x6c8490)],
+ hoist:[PBOX(0,1.6,0,.16,3.2,.16,0x647987),PBOX(0,3.2,0,1.5,.16,.16,0x9eacaa),PBOX(.62,2.5,0,.1,1.4,.1,0x536a75),PBOX(.62,1.8,0,.6,.12,.6,0xd7a74f)],
+ turbine:[PBOX(0,.7,0,1.2,1.4,.65,0x506b7b),PSPH(0,.72,-.36,.22,0xaebdbd),PBOX(0,.72,-.4,.72,.08,.05,0xc4d1ce),PBOX(0,.72,-.4,.08,.72,.05,0xc4d1ce)],
+ airduct:[PBOX(0,.55,0,1.5,1.1,.8,0x80949b),PBOX(0,1.13,0,1.6,.08,.9,0x526c77),PBOX(0,.55,-.42,1.2,.7,.05,0x4a6671)],
+ cranehook:[PBOX(0,1.2,0,.12,2.4,.12,0x647b84),PBOX(0,.1,0,.5,.12,.12,0xb1a47d),PBOX(.18,-.08,0,.12,.35,.12,0xb1a47d)],
+ surfboard:[PBOX(0,.12,0,.52,.18,2.2,0xd2a85e),PBOX(0,.22,-.78,.32,.08,.48,0x3d7f8a)],
+ propcase:[PBOX(0,.38,0,1,.72,.72,0x5a6f79),PBOX(0,.78,0,1.04,.12,.76,0x384c57),PBOX(0,.84,-.39,.3,.08,.06,0xd1ad68)],
+ stadiumseat:[PBOX(0,.32,0,.72,.18,.72,0x4a7590),PBOX(0,.68,-.28,.72,.62,.12,0x4a7590),PBOX(-.25,.16,0,.08,.32,.65,0x667b84),PBOX(.25,.16,0,.08,.32,.65,0x667b84)],
+ speakerstack:[PBOX(0,.55,0,.9,1.1,.7,0x273747),PBOX(0,1.5,0,.9,.75,.7,0x334b5a),PSPH(0,.55,-.36,.22,0x8b9ca4),PSPH(0,1.48,-.36,.18,0x8b9ca4)],
+};
+function addSetObject(type,x,y,z,rotation=0,mass=0){
+ const recipe=SET_OBJECTS[type];if(!recipe)return null;
+ const group=new THREE.Group(),body=new CANNON.Body({mass,position:v(x,y,z),material:physMat,linearDamping:.28,angularDamping:.55});
+ for(const p of recipe){let mesh,shape;if(p.k==='s'){mesh=new THREE.Mesh(new THREE.SphereGeometry(p.r,14,10),mat(p.color,.72));shape=new CANNON.Sphere(p.r)}else{mesh=new THREE.Mesh(new THREE.BoxGeometry(p.w,p.h,p.d),mat(p.color,.74));shape=new CANNON.Box(v(p.w/2,p.h/2,p.d/2))}mesh.position.set(p.x,p.y,p.z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);body.addShape(shape,v(p.x,p.y,p.z))}
+ group.position.set(x,y,z);group.rotation.y=rotation;body.quaternion.setFromEuler(0,rotation,0);group.traverse(o=>{if(o.isMesh)o.userData.physicsPart=true});scene.add(group);body.userData={mesh:group,kind:'furniture',propType:type,netId:'prop'+(propIdCounter++),netDynamic:mass>0,originalMass:mass};world.addBody(body);props.push(body);return body;
+}
+const MAP_SET={
+ lifts:[['controlpanel',-8,.0,-5,0,0],['bench',8,0,-5,Math.PI,5],['locker',-8,0,5,0,8],['lamp',8,0,5,0,0],['toolbox',-2,0,7,0,4],['barrel',3,0,7,0,6],['sign',0,0,-7,0,0],['fence',-9,0,0,0,0]],
+ tower:[['planter',-8,0,-6,0,5],['planter',8,0,-6,0,5],['bench',-8,0,6,Math.PI/2,6],['floorlamp',8,0,6,0,0],['acunit',-6,0,-7,0,10],['telescope',6,0,-7,0,0],['sign',0,0,-8,0,0],['fence',0,0,8,0,0]],
+ ring:[['stadiumseat',-7,0,-5,0,8],['stadiumseat',-7,0,-3,0,8],['stadiumseat',7,0,3,Math.PI,8],['speakerstack',-8,0,0,0,10],['speakerstack',8,0,0,0,10],['punchingbag',-7,0,6,0,12],['watercooler',7,0,-6,0,4],['spotlight',0,0,-7,0,0]],
+ reactor:[['generator',-8,0,-6,0,12],['generator',8,0,-6,0,12],['controlpanel',-8,0,5,0,6],['serverrack',8,0,5,0,12],['turbine',-5,0,7,0,8],['turbine',5,0,7,0,8],['barrel',0,0,-8,0,5],['spotlight',0,0,8,0,0]],
+ trucks:[['pallet',-8,0,-6,0,5],['crate',-8,0,-3,0,5],['toolcart',8,0,-6,0,7],['trafficcone',8,0,-3,0,2],['roadbarrier',0,0,7,0,8],['toolbox',-5,0,7,0,5],['barrel',5,0,7,0,5],['sign',0,0,-8,0,0]],
+ subway:[['metrobench',-8,0,-5,0,8],['metrobench',8,0,5,Math.PI,8],['ticketgate',-8,0,0,0,8],['turnstile',8,0,0,0,5],['vending',-8,0,6,0,10],['wallclock',8,0,-6,0,0],['sign',0,0,-8,0,0],['trashbin',5,0,-7,0,4]],
+ wheel:[['ticketgate',-8,0,-6,0,8],['bench',8,0,-6,Math.PI,7],['lamp',-8,0,6,0,0],['trashbin',8,0,6,0,3],['plant',-5,0,-7,0,2],['speaker',5,0,-7,0,5],['bollard',-3,0,7,0,2],['bollard',3,0,7,0,2]],
+ containers:[['container',-8,0,-7,0,0],['pallet',8,0,-6,0,6],['crate',8,0,-3,0,6],['hoist',-8,0,5,0,12],['toolbox',0,0,7,0,4],['barrel',4,0,7,0,6],['roadbarrier',-4,0,7,0,8],['sign',0,0,-8,0,0]],
+ blimp:[['bench',-5,0,-1,Math.PI/2,5],['controlpanel',5,0,-1,0,6],['speaker',-5,0,1,0,3],['lifering',5,0,1,0,2],['ladder',-6,0,0,0,8],['telescope',6,0,0,0,0],['sign',0,0,-2,0,0],['plant',0,0,1,0,2]],
+ billboard:[['ladder',-6,0,4,0,8],['toolbox',6,0,4,0,5],['spotlight',-4,0,-3,0,5],['spotlight',4,0,-3,0,5],['controlpanel',-7,0,0,0,5],['speaker',7,0,0,0,4],['roadbarrier',0,0,7,0,8],['sign',0,0,-6,0,0]],
+ girders:[['scaffold',-7,0,-6,0,12],['scaffold',7,0,6,0,12],['ladder',-8,0,0,0,8],['hoist',8,0,0,0,10],['toolbox',-5,0,7,0,5],['barrel',5,0,-7,0,5],['roadbarrier',0,0,7,0,8],['spotlight',0,0,-7,0,0]],
+ buoy:[['lifering',-7,0,-5,0,2],['lifering',7,0,5,0,2],['buoy',-7,0,5,0,2],['buoy',7,0,-5,0,2],['anchor',-5,0,7,0,10],['netcrate',5,0,7,0,5],['ladder',0,0,-7,0,8],['sign',0,0,7,0,0]],
+ grind:[['toolcart',-8,0,-6,0,8],['barrel',8,0,-6,0,6],['conveyor',-8,0,5,0,14],['conveyor',8,0,5,0,14],['press',0,0,-7,0,12],['toolbox',-4,0,7,0,5],['roadbarrier',4,0,7,0,8],['spotlight',0,0,8,0,0]],
+ incinerator:[['generator',-8,0,-6,0,12],['barrel',8,0,-6,0,6],['press',-8,0,5,0,12],['controlpanel',8,0,5,0,5],['airduct',-4,0,7,0,8],['fan',4,0,7,0,7],['roadbarrier',0,0,7,0,8],['spotlight',0,0,-8,0,0]],
+ chutes:[['crate',-8,0,-6,0,5],['crate',8,0,-6,0,5],['pallet',-8,0,5,0,5],['barrel',8,0,5,0,5],['conveyor',0,0,-7,0,12],['roadbarrier',0,0,7,0,8],['sign',-6,0,0,0,0],['spotlight',6,0,0,0,0]],
+ vents:[['fan',-8,0,-6,0,7],['fan',8,0,-6,0,7],['airduct',-8,0,5,0,10],['airduct',8,0,5,0,10],['radiator',-5,0,7,0,8],['acunit',5,0,7,0,10],['controlpanel',0,0,-7,0,5],['spotlight',0,0,7,0,0]],
+ gondola:[['bench',-8,0,-6,Math.PI/2,6],['bench',8,0,6,-Math.PI/2,6],['ticketgate',-8,0,5,0,8],['ticketgate',8,0,-5,Math.PI,8],['sign',0,0,-7,0,0],['plant',-6,0,7,0,3],['plant',6,0,-7,0,3],['spotlight',0,0,7,0,0]],
+ crane:[['hoist',-7,0,-6,0,12],['cranehook',7,0,-6,0,5],['toolbox',-8,0,5,0,5],['generator',8,0,5,0,10],['scaffold',-5,0,7,0,12],['roadbarrier',5,0,7,0,8],['sign',0,0,-8,0,0],['spotlight',0,0,8,0,0]],
+ trawler:[['fishbox',-7,0,-5,0,6],['netcrate',7,0,-5,0,6],['lifeboat',-7,0,5,0,8],['anchor',7,0,5,0,10],['lifering',-4,0,7,0,2],['buoy',4,0,7,0,2],['telescope',0,0,-7,0,0],['toolbox',0,0,6,0,4]]
+};
+function buildLocationSetDressing(){
+ const placements=MAP_SET[mapName]||MAP_SET.lifts;
+ for(const [type,x,y,z,rot,mass] of placements){if(type==='container'){addBox(x,1.25,z,3.8,2.5,3.8,0x526b7d,0);continue}addSetObject(type,x,y,z,rot,mass)}
+ const c=SET_PALETTE[mapName]||SET_PALETTE.lifts;
+ const wallMat=(color)=>new THREE.MeshStandardMaterial({color,roughness:.9,metalness:.04});
+ const wallColor=c.fog,trim=c.accent;
+ for(const side of [-1,1]){
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(.22,5.2,17.5),wallMat(wallColor));wall.position.set(side*10.7,2.45,0);wall.receiveShadow=true;scene.add(wall);
+  for(let z=-7;z<=7;z+=3.5){const panel=new THREE.Mesh(new THREE.BoxGeometry(.035,3.8,2.9),wallMat((z/3.5)%2?c.top:c.bottom));panel.position.set(side*10.56,2.55,z);panel.receiveShadow=true;scene.add(panel);const trimMesh=new THREE.Mesh(new THREE.BoxGeometry(.055,.09,3.05),wallMat(trim));trimMesh.position.set(side*10.5,4.55,z);scene.add(trimMesh)}
+ }
+ for(const z of [-9,9]){
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(21.3,5.2,.22),wallMat(wallColor));wall.position.set(0,2.45,z);wall.receiveShadow=true;scene.add(wall);
+  for(let x=-8;x<=8;x+=4){const panel=new THREE.Mesh(new THREE.BoxGeometry(3.5,3.7,.035),wallMat(x%8?c.bottom:c.top));panel.position.set(x,2.55,z+(z>0?-.12:.12));scene.add(panel)}
+ }
+ const title=new THREE.Mesh(new THREE.BoxGeometry(5.4,.78,.18),new THREE.MeshStandardMaterial({color:c.top,roughness:.65,emissive:c.accent,emissiveIntensity:.12}));title.position.set(0,4.2,-8.72);scene.add(title);
+ const strips=new THREE.Group();for(let i=0;i<8;i++){const bar=new THREE.Mesh(new THREE.BoxGeometry(1.5,.045,.07),new THREE.MeshStandardMaterial({color:i%2?c.accent:0xe8edf0,metalness:.4}));bar.position.set(-4.7+i*1.35,3.55,-8.82);strips.add(bar)}scene.add(strips);
+ const area=new THREE.PointLight(c.accent,34,25,2);area.position.set(0,5.1,0);scene.add(area);
+}
+
 function buildMap(){
  let mapSeed=({lifts:17011,tower:27011,ring:37011,reactor:47011}[mapName]||17011);const mapRand=()=>{mapSeed=(mapSeed*48271)%2147483647;return (mapSeed-1)/2147483646};
  const floorColor=0x485569;
@@ -78,8 +220,8 @@ function buildMap(){
   if(mapName==='trawler'){staticPlane(0,-.75,0,22,1,18,0x263d4d);addBox(0,.45,0,13,.8,5,0x5c6f79);addBox(0,.9,-1.9,12,.18,.18,0x9babb0);addBox(0,1.2,-1.8,4,1.2,2.2,0x71828b);addBox(-4,1.1,2,2,.4,2,0x8a6d53);addBox(4,1.1,2,2,.4,2,0x8a6d53);for(const x of [-5,5]){addBox(x,2.1,0,.18,3,.18,0x667c88);addBox(x,3.4,0,3,.16,.16,0x9daab0)}for(let i=0;i<8;i++)addSphere(-6+i*1.7,-.1,4.2,.25,0x536f7c,0,'sea')}
 // common edge rails, breakable props and movable obstacles
  if(mapName!=='ring'){for(let x=-9;x<=9;x+=18){addBox(x,.45,0,.25,.9,15,0x66798d)}for(let z=-7;z<=7;z+=14)addBox(0,.45,z,18,.9,.25,0x66798d)}
- for(let i=0;i<7;i++){const x=(mapRand()-.5)*10,z=(mapRand()-.5)*7;addBox(x,.45,z,.9,.9,.9,[0xc38b50,0x8c9aab,0x5d8a7b][i%3],2,{kind:'crate',breakable:true,hp:3})}
- for(let i=0;i<5;i++)addSphere((mapRand()-.5)*10,.65,(mapRand()-.5)*7,.45,[0xd9a9a0,0x7d9bc2,0x9cb27b][i%3],1,'vase');
+ // Replaced random primitive clutter with a curated, map-specific physical prop set.
+ buildLocationSetDressing();
  if(mapName==='reactor')for(let i=0;i<4;i++)addBox(-3+i*2,-.12,0,1.2,.2,1.2,0xffa02d,0,{kind:'hazard'});
 }
 function buildArenaDetail(){
@@ -139,7 +281,7 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
  // Prevent a ragdoll from colliding with its own limbs; keep collisions with the arena, props and other players.
  // Spawn the complete joint chain above the floor; feet and shins previously intersected the arena at frame zero.
   for(const b of p.rigBodies){b.position.y+=.10;b.previousPosition.y+=.10;b.aabbNeedsUpdate=true;b.allowSleep=false;b.wakeUp()}
-  const collisionGroup=1 << (players.length+1);for(const b of p.rigBodies){b.collisionFilterGroup=collisionGroup;b.collisionFilterMask=~collisionGroup;b.addEventListener('collide',e=>{const c=e.contact;if(!c||!c.ni)return;const up=c.bi===b?-c.ni.y:c.ni.y;if(up>.45&&b.velocity.y<2.5)p.grounded=true;const other=e.body;if(other&&other.mass>0&&b.velocity.vsub(other.velocity).length()>7.2&&p.ragdollTimer<=0){p.ragdollTimer=1.45;p.downTime=0;for(const rb of p.rigBodies)rb.wakeUp()}else if(other&&b.velocity.length()>8.5&&p.ragdollTimer<=0){p.ragdollTimer=1.1;p.downTime=0}})}
+  const collisionGroup=1 << (players.length+1);for(let boneIndex=0;boneIndex<p.rigBodies.length;boneIndex++){const b=p.rigBodies[boneIndex];b.collisionFilterGroup=collisionGroup;b.collisionFilterMask=~collisionGroup;b.userData={...(b.userData||{}),owner:p,boneIndex};b.addEventListener('collide',e=>{const c=e.contact;if(!c||!c.ni)return;const up=c.bi===b?-c.ni.y:c.ni.y;if(up>.45&&b.velocity.y<2.5)p.grounded=true;const other=e.body;if(!other||other===b)return;const rv=b.velocity.vsub(other.velocity),impact=rv.length();if(impact<3.2)return;const normal=c.ni.clone();if(c.bi===b)normal.negate(normal);const impulse=Math.min(7,Math.max(0,(impact-2.8)*.22));if(impulse>.12&&b.mass>0){const point=c.ri?b.position.vadd(c.ri):b.position;b.applyImpulse(normal.scale(-impulse),point);const lever=point.vsub(b.position);b.applyTorque(v(lever.z*impulse*3,0,-lever.x*impulse*3));}p.lastBoneHit={index:b.userData.boneIndex,force:impact,time:performance.now()};p.boneHitReact=Math.max(p.boneHitReact||0,Math.min(.55,(impact-3)*.045));if(impact>7.0&&p.ragdollTimer<=0){p.ragdollTimer=Math.min(2.0,.75+(impact-7)*.09);p.downTime=0;for(const rb of p.rigBodies)rb.wakeUp()}else if(impact>5.2&&p.ragdollTimer<=0){p.stun=Math.max(p.stun,.18);b.wakeUp()}})}
  p.recoveryCooldown=0;p.downTime=0;players.push(p);if(skeletonAsset)addSkeletonVisual(p);else ensureSkeletonAsset().then(()=>addSkeletonVisual(p));return p;
 }
 function addMicroArmor(p){
@@ -162,10 +304,10 @@ function animateLocomotion(p,dx,dz,dt,intensity=1){
  p.armMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(.55);m.setMotorSpeed((i===0?-1:1)*swing*1.8)});
 }
 function startGame(online=false){roundTime=0;roundEnded=false;roundNotice=false;$('roundResult').style.display='none';propIdCounter=0;propHitTimes.clear();remoteGrabs.clear();remotePlayerGrabs.clear();mode=$('mode').value;mapName=$('map').value;players=[];props=[];effects=[];grabbed=null;hook=null;allianceSaid=false;remotePlayers.clear();
- scene=new THREE.Scene();scene.background=new THREE.Color(mapName==='tower'?0x91b2d0:0x9eabb9);scene.fog=new THREE.Fog(scene.background,22,55);
+ scene=new THREE.Scene();buildAtmosphere();
  camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,120);camera.position.set(0,11,16);
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('game').replaceChildren(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xffffff,0x586273,1.8));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-7,14,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+ const palette=SET_PALETTE[mapName]||SET_PALETTE.lifts;scene.add(new THREE.HemisphereLight(0xe5f2ff,palette.fog,2.05));const sun=new THREE.DirectionalLight(0xffedcf,2.45);sun.position.set(-7,14,9);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);scene.add(sun);
  world=new CANNON.World({gravity:v(0,-14,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=20;world.defaultContactMaterial.friction=.68;world.defaultContactMaterial.restitution=.015;clock=new THREE.Clock();
  buildMap();buildArenaDetail();ensureSkeletonAsset();localPlayer=makePlayer($('nickname').value||'Player',0x3989e8,0,0,false,socket?.id||'local');
  const count=online?(host?Number($('bots').value):0):Number($('bots').value);for(let i=0;i<count;i++){const a=i*Math.PI*2/count;makePlayer(['Bumble','Noodle','Pogo','Mango','Wobble','Tiko','Bop'][i%7],[0xf0784e,0x9b79db,0xe0b64b,0x50b58a,0xe16f9b,0x70b7c4,0xa5a9b1][i%7],Math.cos(a)*3.5,Math.sin(a)*2.8,true,'bot'+i)}
@@ -176,7 +318,7 @@ function startGame(online=false){roundTime=0;roundEnded=false;roundNotice=false;
 function force(p,x,z,power=28){if(!p||!p.alive)return;p.body.applyImpulse(v(x*power,2,z*power),p.body.position)}
 function attack(p,side){if(!p?.alive)return;const t=performance.now()/1000;if(t-p.lastAttack<.42)return;p.lastAttack=t;const dir=new THREE.Vector3(0,0,-1).applyQuaternion(p.root.quaternion);const arm=side==='left'?p.armLB:p.armRB;arm.applyImpulse(v(dir.x*2.8,2.2,dir.z*2.8),arm.position);
  let target=null,dist=1.35;for(const q of players){if(q===p||!q.alive)continue;const d=p.body.position.distanceTo(q.body.position);if(d<dist){dist=d;target=q}}
- if(target){target.body.applyImpulse(v(dir.x*5.2,2.8,dir.z*5.2),target.body.position);target.ragdollTimer=Math.max(target.ragdollTimer||0,1.65);target.downTime=0;for(const rb of target.rigBodies)rb.wakeUp();target.stun=Math.max(target.stun,.7);target.headB.applyImpulse(v(dir.x*2,1,dir.z*2),target.headB.position);if(target.remote&&socket?.connected)socket.emit('game:attack',{targetId:target.id,dx:dir.x,dz:dir.z})}
+ if(target){const hitBody=side==='left'?target.arms[1].lower.body:target.body;const hitPoint=hitBody.position;hitBody.applyImpulse(v(dir.x*5.4,2.4,dir.z*5.4),hitPoint);target.lastBoneHit={index:target.rigBodies.indexOf(hitBody),force:8,time:performance.now()};target.boneHitReact=.42;target.ragdollTimer=Math.max(target.ragdollTimer||0,1.35);target.downTime=0;for(const rb of target.rigBodies)rb.wakeUp();target.stun=Math.max(target.stun,.55);target.headB.applyImpulse(v(dir.x*1.2,.6,dir.z*1.2),target.headB.position);if(target.remote&&socket?.connected)socket.emit('game:attack',{targetId:target.id,dx:dir.x,dz:dir.z})}
 }
 function releaseGrab(){if(!grabbed)return;if(grabbed.remote&&socket?.connected)socket.emit('game:prop-grab',{id:grabbed.targetId,action:'release'});if(grabbed.remotePlayerId&&socket?.connected)socket.emit('game:player-grab',{targetId:grabbed.remotePlayerId,action:'release'});world.removeConstraint(grabbed.constraint);if(grabbed.owner?.constraints)grabbed.owner.constraints=grabbed.owner.constraints.filter(c=>c!==grabbed.constraint);grabbed=null}
 function grab(p){if(grabbed){if(grabbed.owner===p){releaseGrab();say('Отпущено')}return}
