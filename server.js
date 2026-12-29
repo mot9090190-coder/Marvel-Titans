@@ -137,8 +137,8 @@ io.on('connection', socket => {
     const id = clean(payload?.id, 32), action = payload?.action === 'release' ? 'release' : 'grab';
     if (!id || (action === 'grab' && !room.propsState?.some(p => p.id === id))) return;
     const now = Date.now();
-    if (now - (socket.data.lastPropGrab || 0) < 100) return;
-    socket.data.lastPropGrab = now;
+    if (action === 'grab' && now - (socket.data.lastPropGrab || 0) < 100) return;
+    if (action === 'grab') socket.data.lastPropGrab = now;
     io.to(room.hostId).emit('game:prop-grab', { from: socket.id, id, action });
   });
 
