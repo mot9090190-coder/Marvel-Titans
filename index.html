@@ -348,8 +348,8 @@ function recoverRagdoll(p,dt){
  const wasRecovering=!!p.isRecovering;p.recoveryCooldown=Math.max(0,(p.recoveryCooldown||0)-dt);
  p.ragdollTimer=Math.max(0,(p.ragdollTimer||0)-dt);
  const up=p.body.quaternion.vmult(v(0,1,0)),pelvisUp=p.pelvis.quaternion.vmult(v(0,1,0));
- const lowBody=p.body.position.y<1.04,lowPelvis=p.pelvis.position.y<.64;
- const tipped=up.y<.80||pelvisUp.y<.78;
+ const lowBody=p.body.position.y<1.30,lowPelvis=p.pelvis.position.y<.82;
+ const tipped=up.y<.90||pelvisUp.y<.88;
  const collapsed=lowBody||lowPelvis||tipped;
  p.downTime=collapsed?(p.downTime||0)+dt:0;
  const knocked=p.ragdollTimer>0,recovery=!knocked&&p.downTime>.10;
