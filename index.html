@@ -36,7 +36,7 @@ button{border:1px solid #53627a;background:#263348;color:white;border-radius:12p
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
 import { io } from 'https://cdn.socket.io/4.8.1/socket.io.esm.min.js';
-let scene,camera,renderer,world,clock,players=[],props=[],propIdCounter=0,propHitTimes=new Map(),remoteGrabs=new Map(),effects[],peer=null,connections=[],socket=null,host=false,roomId='',localPlayer=null,started=false,mode='melee',mapName='lifts',keys={},actions={left:false,right:false,jump:false,grab:false},stick={x:0,y:0},grabbed=null,hook=null,roundTime=0,allianceSaid=false,networkClock=0,remotePlayers=new Map();
+let scene,camera,renderer,world,clock,players=[],props=[],propIdCounter=0,propHitTimes=new Map(),remoteGrabs=new Map(),effects=[],peer=null,connections=[],socket=null,host=false,roomId='',localPlayer=null,started=false,mode='melee',mapName='lifts',keys={},actions={left:false,right:false,jump:false,grab:false},stick={x:0,y:0},grabbed=null,hook=null,roundTime=0,allianceSaid=false,networkClock=0,remotePlayers=new Map();
 const $=id=>document.getElementById(id),v=(x,y,z)=>new CANNON.Vec3(x,y,z),tv=(x,y,z)=>new THREE.Vector3(x,y,z);const netQ=new THREE.Quaternion(),netTargetQ=new THREE.Quaternion();
 function say(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>$('toast').style.display='none',2600)}
 function log(t){const box=$('chatlog');const d=document.createElement('div');d.textContent=t;box.append(d);while(box.childElementCount>80)box.firstElementChild.remove();box.scrollTop=box.scrollHeight}
@@ -131,7 +131,7 @@ function animateLocomotion(p,dx,dz,dt,intensity=1){
  p.legMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(1.4);m.setMotorSpeed((i===0?1:-1)*swing*2.8)});
  p.armMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(.55);m.setMotorSpeed((i===0?-1:1)*swing*1.8)});
 }
-function startGame(online=false){roundTime=0;propIdCounter=0;propHitTimes.clear();mode=$('mode').value;mapName=$('map').value;players=[];props=[];effects=[];grabbed=null;hook=null;allianceSaid=false;remotePlayers.clear();
+function startGame(online=false){roundTime=0;propIdCounter=0;propHitTimes.clear();remoteGrabs.clear();mode=$('mode').value;mapName=$('map').value;players=[];props=[];effects=[];grabbed=null;hook=null;allianceSaid=false;remotePlayers.clear();
  scene=new THREE.Scene();scene.background=new THREE.Color(mapName==='tower'?0x91b2d0:0x9eabb9);scene.fog=new THREE.Fog(scene.background,22,55);
  camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,120);camera.position.set(0,11,16);
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('game').replaceChildren(renderer.domElement);
