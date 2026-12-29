@@ -352,7 +352,9 @@ function recoverRagdoll(p,dt){
  const tipped=up.y<.90||pelvisUp.y<.88;
  const collapsed=lowBody||lowPelvis||tipped;
  p.downTime=collapsed?(p.downTime||0)+dt:0;
- const knocked=p.ragdollTimer>0,stablePose=!lowBody&&!lowPelvis&&up.y>.90&&pelvisUp.y>.88;
+ const knocked=p.ragdollTimer>0;
+ const poseAligned=(p.standPose||[]).every(pose=>{const b=pose.body,offset=new CANNON.Quaternion();offset.setFromEuler(0,p.standYaw||0,0);const rel=offset.vmult(v(pose.dx,pose.dy,pose.dz));const ex=p.body.position.x+rel.x,ey=p.spawnY+pose.dy,ez=p.body.position.z+rel.z;const bu=b.quaternion.vmult(v(0,1,0));return Math.hypot(b.position.x-ex,b.position.y-ey,b.position.z-ez)<.18&&bu.y>.82});
+ const stablePose=!lowBody&&!lowPelvis&&up.y>.90&&pelvisUp.y>.88&&poseAligned;
  p.uprightStableTime=stablePose?(p.uprightStableTime||0)+dt:0;
  if(knocked||p.downTime>.10)p.recoveryActive=true;
  if(p.recoveryActive&&p.ragdollTimer<=0&&p.uprightStableTime>.45)p.recoveryActive=false;
@@ -370,7 +372,8 @@ function recoverRagdoll(p,dt){
     const tx=baseX+offset.x,ty=p.spawnY+pose.dy,tz=baseZ+offset.z;
     b.position.x+=(tx-b.position.x)*alpha;b.position.y+=(ty-b.position.y)*alpha;b.position.z+=(tz-b.position.z)*alpha;
     b.quaternion.slerp(standQ,alpha,b.quaternion);b.quaternion.normalize();
-    b.velocity.scale(.12,b.velocity);b.angularVelocity.scale(.12,b.angularVelocity);
+    b.previousPosition.copy(b.position);b.interpolatedPosition.copy(b.position);b.previousQuaternion.copy(b.quaternion);b.interpolatedQuaternion.copy(b.quaternion);
+    b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);
     b.aabbNeedsUpdate=true;b.wakeUp();
    }
   }
