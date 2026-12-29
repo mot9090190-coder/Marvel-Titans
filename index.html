@@ -150,6 +150,7 @@ const SET_OBJECTS={
  stadiumseat:[PBOX(0,.32,0,.72,.18,.72,0x4a7590),PBOX(0,.68,-.28,.72,.62,.12,0x4a7590),PBOX(-.25,.16,0,.08,.32,.65,0x667b84),PBOX(.25,.16,0,.08,.32,.65,0x667b84)],
  speakerstack:[PBOX(0,.55,0,.9,1.1,.7,0x273747),PBOX(0,1.5,0,.9,.75,.7,0x334b5a),PSPH(0,.55,-.36,.22,0x8b9ca4),PSPH(0,1.48,-.36,.18,0x8b9ca4)],
 };
+SET_OBJECTS.container=[PBOX(0,1.2,0,3.8,2.4,3.8,0x526b7d),PBOX(0,2.43,0,3.72,.08,3.72,0x6d8794)];for(let i=0;i<12;i++){const x=-1.7+i*.31;SET_OBJECTS.container.push(PBOX(x,1.2,-1.93,.045,2.2,.055,0x9aabb0),PBOX(x,1.2,1.93,.045,2.2,.055,0x9aabb0))}
 function addSetObject(type,x,y,z,rotation=0,mass=0){
  const recipe=SET_OBJECTS[type];if(!recipe)return null;
  const group=new THREE.Group(),body=new CANNON.Body({mass,position:v(x,y,z),material:physMat,linearDamping:.28,angularDamping:.55});
@@ -179,20 +180,22 @@ const MAP_SET={
 };
 function buildLocationSetDressing(){
  const placements=MAP_SET[mapName]||MAP_SET.lifts;
- for(const [type,x,y,z,rot,mass] of placements){if(type==='container'){addBox(x,1.25,z,3.8,2.5,3.8,0x526b7d,0);continue}addSetObject(type,x,y,z,rot,mass)}
+ for(const [type,x,y,z,rot,mass] of placements)addSetObject(type,x,y,z,rot,mass)
  const c=SET_PALETTE[mapName]||SET_PALETTE.lifts;
  const wallMat=(color)=>new THREE.MeshStandardMaterial({color,roughness:.9,metalness:.04});
  const wallColor=c.fog,trim=c.accent;
+ const enclosed=['lifts','ring','reactor','subway','grind','incinerator','vents'].includes(mapName);
+ const wallHeight=enclosed?5.2:2.6;
  for(const side of [-1,1]){
-  const wall=new THREE.Mesh(new THREE.BoxGeometry(.22,5.2,17.5),wallMat(wallColor));wall.position.set(side*10.7,2.45,0);wall.receiveShadow=true;scene.add(wall);
-  for(let z=-7;z<=7;z+=3.5){const panel=new THREE.Mesh(new THREE.BoxGeometry(.035,3.8,2.9),wallMat((z/3.5)%2?c.top:c.bottom));panel.position.set(side*10.56,2.55,z);panel.receiveShadow=true;scene.add(panel);const trimMesh=new THREE.Mesh(new THREE.BoxGeometry(.055,.09,3.05),wallMat(trim));trimMesh.position.set(side*10.5,4.55,z);scene.add(trimMesh)}
+  addBox(side*10.7,wallHeight/2,0,.22,wallHeight,17.5,wallColor,0);
+  for(let z=-7;z<=7;z+=3.5){addBox(side*10.56,wallHeight*.49,z,.035,wallHeight*.72,2.9,(Math.round(z/3.5)%2)?c.top:c.bottom,0);addBox(side*10.5,wallHeight*.88,z,.055,.09,3.05,trim,0)}
  }
  for(const z of [-9,9]){
-  const wall=new THREE.Mesh(new THREE.BoxGeometry(21.3,5.2,.22),wallMat(wallColor));wall.position.set(0,2.45,z);wall.receiveShadow=true;scene.add(wall);
-  for(let x=-8;x<=8;x+=4){const panel=new THREE.Mesh(new THREE.BoxGeometry(3.5,3.7,.035),wallMat(x%8?c.bottom:c.top));panel.position.set(x,2.55,z+(z>0?-.12:.12));scene.add(panel)}
+  addBox(0,wallHeight/2,z,21.3,wallHeight,.22,wallColor,0);
+  for(let x=-8;x<=8;x+=4)addBox(x,wallHeight*.49,z+(z>0?-.12:.12),3.5,wallHeight*.72,.035,x%8?c.bottom:c.top,0)
  }
- const title=new THREE.Mesh(new THREE.BoxGeometry(5.4,.78,.18),new THREE.MeshStandardMaterial({color:c.top,roughness:.65,emissive:c.accent,emissiveIntensity:.12}));title.position.set(0,4.2,-8.72);scene.add(title);
- const strips=new THREE.Group();for(let i=0;i<8;i++){const bar=new THREE.Mesh(new THREE.BoxGeometry(1.5,.045,.07),new THREE.MeshStandardMaterial({color:i%2?c.accent:0xe8edf0,metalness:.4}));bar.position.set(-4.7+i*1.35,3.55,-8.82);strips.add(bar)}scene.add(strips);
+ addBox(0,4.2,-8.72,5.4,.78,.18,c.top,0);
+ for(let i=0;i<8;i++)addBox(-4.7+i*1.35,3.55,-8.82,1.5,.045,.07,i%2?c.accent:0xe8edf0,0);
  const area=new THREE.PointLight(c.accent,34,25,2);area.position.set(0,5.1,0);scene.add(area);
 }
 
@@ -281,7 +284,7 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
  // Prevent a ragdoll from colliding with its own limbs; keep collisions with the arena, props and other players.
  // Spawn the complete joint chain above the floor; feet and shins previously intersected the arena at frame zero.
   for(const b of p.rigBodies){b.position.y+=.10;b.previousPosition.y+=.10;b.aabbNeedsUpdate=true;b.allowSleep=false;b.wakeUp()}
-  const collisionGroup=1 << (players.length+1);for(let boneIndex=0;boneIndex<p.rigBodies.length;boneIndex++){const b=p.rigBodies[boneIndex];b.collisionFilterGroup=collisionGroup;b.collisionFilterMask=~collisionGroup;b.userData={...(b.userData||{}),owner:p,boneIndex};b.addEventListener('collide',e=>{const c=e.contact;if(!c||!c.ni)return;const up=c.bi===b?-c.ni.y:c.ni.y;if(up>.45&&b.velocity.y<2.5)p.grounded=true;const other=e.body;if(!other||other===b)return;const rv=b.velocity.vsub(other.velocity),impact=rv.length();if(impact<3.2)return;const normal=c.ni.clone();if(c.bi===b)normal.negate(normal);const impulse=Math.min(7,Math.max(0,(impact-2.8)*.22));if(impulse>.12&&b.mass>0){const point=c.ri?b.position.vadd(c.ri):b.position;b.applyImpulse(normal.scale(-impulse),point);const lever=point.vsub(b.position);b.applyTorque(v(lever.z*impulse*3,0,-lever.x*impulse*3));}p.lastBoneHit={index:b.userData.boneIndex,force:impact,time:performance.now()};p.boneHitReact=Math.max(p.boneHitReact||0,Math.min(.55,(impact-3)*.045));if(impact>7.0&&p.ragdollTimer<=0){p.ragdollTimer=Math.min(2.0,.75+(impact-7)*.09);p.downTime=0;for(const rb of p.rigBodies)rb.wakeUp()}else if(impact>5.2&&p.ragdollTimer<=0){p.stun=Math.max(p.stun,.18);b.wakeUp()}})}
+  const collisionGroup=1 << (players.length+1);for(let boneIndex=0;boneIndex<p.rigBodies.length;boneIndex++){const b=p.rigBodies[boneIndex];b.collisionFilterGroup=collisionGroup;b.collisionFilterMask=~collisionGroup;b.userData={...(b.userData||{}),owner:p,boneIndex};b.addEventListener('collide',e=>{const c=e.contact;if(!c||!c.ni)return;const up=c.bi===b?-c.ni.y:c.ni.y;if(up>.45&&b.velocity.y<2.5)p.grounded=true;const other=e.body;if(!other||other===b)return;const rv=b.velocity.vsub(other.velocity),impact=rv.length();if(impact<3.2)return;const normal=c.ni.clone();if(c.bi===b)normal.negate(normal);const impulse=Math.min(3.2,Math.max(0,(impact-2.8)*.12));if(impulse>.08&&b.mass>0){const point=c.bi===b&&c.ri?b.position.vadd(c.ri):c.rj?b.position.vadd(c.rj):b.position;const lever=point.vsub(b.position);const cross=lever.cross(normal);b.applyTorque(v(cross.x*impulse*2.4,cross.y*impulse*1.1,cross.z*impulse*2.4));}p.lastBoneHit={index:b.userData.boneIndex,force:impact,time:performance.now()};p.boneHitReact=Math.max(p.boneHitReact||0,Math.min(.55,(impact-3)*.045));if(impact>7.0&&p.ragdollTimer<=0){p.ragdollTimer=Math.min(2.0,.75+(impact-7)*.09);p.downTime=0;for(const rb of p.rigBodies)rb.wakeUp()}else if(impact>5.2&&p.ragdollTimer<=0){p.stun=Math.max(p.stun,.18);b.wakeUp()}})}
  p.recoveryCooldown=0;p.downTime=0;players.push(p);if(skeletonAsset)addSkeletonVisual(p);else ensureSkeletonAsset().then(()=>addSkeletonVisual(p));return p;
 }
 function addMicroArmor(p){
@@ -318,7 +321,7 @@ function startGame(online=false){roundTime=0;roundEnded=false;roundNotice=false;
 function force(p,x,z,power=28){if(!p||!p.alive)return;p.body.applyImpulse(v(x*power,2,z*power),p.body.position)}
 function attack(p,side){if(!p?.alive)return;const t=performance.now()/1000;if(t-p.lastAttack<.42)return;p.lastAttack=t;const dir=new THREE.Vector3(0,0,-1).applyQuaternion(p.root.quaternion);const arm=side==='left'?p.armLB:p.armRB;arm.applyImpulse(v(dir.x*2.8,2.2,dir.z*2.8),arm.position);
  let target=null,dist=1.35;for(const q of players){if(q===p||!q.alive)continue;const d=p.body.position.distanceTo(q.body.position);if(d<dist){dist=d;target=q}}
- if(target){const hitBody=side==='left'?target.arms[1].lower.body:target.body;const hitPoint=hitBody.position;hitBody.applyImpulse(v(dir.x*5.4,2.4,dir.z*5.4),hitPoint);target.lastBoneHit={index:target.rigBodies.indexOf(hitBody),force:8,time:performance.now()};target.boneHitReact=.42;target.ragdollTimer=Math.max(target.ragdollTimer||0,1.35);target.downTime=0;for(const rb of target.rigBodies)rb.wakeUp();target.stun=Math.max(target.stun,.55);target.headB.applyImpulse(v(dir.x*1.2,.6,dir.z*1.2),target.headB.position);if(target.remote&&socket?.connected)socket.emit('game:attack',{targetId:target.id,dx:dir.x,dz:dir.z})}
+ if(target){const striker=side==='left'?p.armLB:p.armRB;let hitBody=target.body,bestBone=Infinity;for(const candidate of target.rigBodies){const d=candidate.position.distanceTo(striker.position);if(d<bestBone){bestBone=d;hitBody=candidate}}const hitPoint=hitBody.position;hitBody.applyImpulse(v(dir.x*4.7,2.1,dir.z*4.7),hitPoint);hitBody.applyTorque(v((Math.random()-.5)*1.8,0,(Math.random()-.5)*1.8));target.lastBoneHit={index:target.rigBodies.indexOf(hitBody),force:8,time:performance.now()};target.boneHitReact=.42;target.ragdollTimer=Math.max(target.ragdollTimer||0,1.35);target.downTime=0;for(const rb of target.rigBodies)rb.wakeUp();target.stun=Math.max(target.stun,.55);target.headB.applyImpulse(v(dir.x*1.2,.6,dir.z*1.2),target.headB.position);if(target.remote&&socket?.connected)socket.emit('game:attack',{targetId:target.id,dx:dir.x,dz:dir.z})}
 }
 function releaseGrab(){if(!grabbed)return;if(grabbed.remote&&socket?.connected)socket.emit('game:prop-grab',{id:grabbed.targetId,action:'release'});if(grabbed.remotePlayerId&&socket?.connected)socket.emit('game:player-grab',{targetId:grabbed.remotePlayerId,action:'release'});world.removeConstraint(grabbed.constraint);if(grabbed.owner?.constraints)grabbed.owner.constraints=grabbed.owner.constraints.filter(c=>c!==grabbed.constraint);grabbed=null}
 function grab(p){if(grabbed){if(grabbed.owner===p){releaseGrab();say('Отпущено')}return}
