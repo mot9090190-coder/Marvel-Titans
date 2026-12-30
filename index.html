@@ -32,14 +32,14 @@ button{border:1px solid #64788b;background:#34495b;color:#f4f6f8;border-radius:7
 
 </div></div>
 <div id="hud"><div class="top"><div class="pill" id="status">FuzzyJine 3D</div><div class="topright"><button id="chatToggle">ЧАТ</button><button id="leave">МЕНЮ</button></div></div><div id="toast" style="display:none"></div><div id="chat"><div id="chatlog"></div><div id="chatrow"><input id="chatinput" maxlength="90" placeholder="Сообщение..."><button id="send">➤</button></div></div><div id="controls"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="pad"><div class="btn grab" data-act="grab">△</div><div class="btn left" data-act="left">□</div><div class="btn right" data-act="right">○</div><div class="btn jump" data-act="jump">×</div><div class="btn kick lowkick" data-act="lowkick">L<br><small>LOW</small></div><div class="btn kick highkick" data-act="highkick">R<br><small>HIGH</small></div></div></div></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+<script src="/socket.io/socket.io.js"></script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}
 </script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
-import { io } from 'https://cdn.socket.io/4.8.1/socket.io.esm.min.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
-import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
+import * as THREE from '/node_modules/three/build/three.module.js';
+import * as CANNON from '/node_modules/cannon-es/dist/cannon-es.js';
+import { clone as cloneSkeleton } from '/node_modules/three/examples/jsm/utils/SkeletonUtils.js';
+const io=window.io;
 const qaMode=new URLSearchParams(location.search).has('qa');
 let roundEnded=false,roundNotice=false;let scene,camera,renderer,world,clock,players=[],props=[],propIdCounter=0,propHitTimes=new Map(),remoteGrabs=new Map(),remotePlayerGrabs=new Map(),effects=[],peer=null,connections=[],socket=null,host=false,roomId='',localPlayer=null,started=false,mode='melee',mapName='lifts',keys={},actions={left:false,right:false,jump:false,grab:false,lowkick:false,highkick:false},stick={x:0,y:0},grabbed=null,hook=null,roundTime=0,allianceSaid=false,networkClock=0,remotePlayers=new Map();
 const $=id=>document.getElementById(id),v=(x,y,z)=>new CANNON.Vec3(x,y,z),tv=(x,y,z)=>new THREE.Vector3(x,y,z);const netQ=new THREE.Quaternion(),netTargetQ=new THREE.Quaternion();
