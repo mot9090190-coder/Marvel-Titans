@@ -48,9 +48,56 @@ function ensureSkeletonAsset(){if(skeletonAsset)return Promise.resolve(skeletonA
 function setBoneWorldTransform(bone,position,quaternion){if(!bone||!bone.parent)return;bone.parent.updateWorldMatrix(true,false);const local=position.clone();bone.parent.worldToLocal(local);bone.position.copy(local);const parentQ=new THREE.Quaternion();bone.parent.getWorldQuaternion(parentQ);bone.quaternion.copy(parentQ.invert().multiply(quaternion));bone.updateMatrix();bone.updateMatrixWorld(true)}
 function syncSkeletonVisual(p){if(!p?.skeletonRoot||!p.skeletonBones)return;const pose=b=>({position:new THREE.Vector3(b.position.x,b.position.y,b.position.z),quaternion:new THREE.Quaternion(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w)});const pelvis=pose(p.pelvis),torso=pose(p.body),head=pose(p.headB),lerp=(a,b,t)=>a.clone().lerp(b,t),identity=new THREE.Quaternion();const armL=p.arms[1],armR=p.arms[0],legL=p.legs[1],legR=p.legs[0];const armEnd=(b)=>{const q=pose(b);q.position.add(new THREE.Vector3(0,-.18,0).applyQuaternion(q.quaternion));return q};const map=[['Hips',pelvis],['Spine',{position:lerp(pelvis.position,torso.position,.48),quaternion:torso.quaternion}],['Chest',torso],['Neck',{position:lerp(torso.position,head.position,.72),quaternion:head.quaternion}],['Head',head],['LeftUpperArm',pose(armL.upper.body)],['LeftLowerArm',pose(armL.lower.body)],['LeftHand',armEnd(armL.lower.body)],['RightUpperArm',pose(armR.upper.body)],['RightLowerArm',pose(armR.lower.body)],['RightHand',armEnd(armR.lower.body)],['LeftUpperLeg',pose(legL.upper.body)],['LeftLowerLeg',pose(legL.lower.body)],['LeftFoot',pose(legL.foot.body)],['RightUpperLeg',pose(legR.upper.body)],['RightLowerLeg',pose(legR.lower.body)],['RightFoot',pose(legR.foot.body)]];p.skeletonRoot.updateMatrixWorld(true);for(const [name,t] of map)setBoneWorldTransform(p.skeletonBones[name],t.position,t.quaternion||identity);p.skeletonRoot.updateMatrixWorld(true)}
 function addSkeletonVisual(p){if(!skeletonAsset||p.skeletonRoot||!p.alive)return;const model=cloneSkeleton(skeletonAsset.scene);model.scale.set(2.02,1.70,2.02);model.position.set(p.body.position.x,p.body.position.y-1.35,p.body.position.z);model.traverse(o=>{if(o.isSkinnedMesh||o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(o.material){const tint=m=>{const c=m.clone();if(c.color)c.color.setHex(p.color).multiplyScalar(.72);c.roughness=.96;c.metalness=0;c.transparent=false;c.opacity=1;c.depthWrite=true;c.depthTest=true;c.colorWrite=true;c.alphaTest=.35;c.alphaMap=null;c.blending=THREE.NoBlending;c.side=THREE.DoubleSide;return c};o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material)}}});p.skeletonRoot=model;p.skeletonBones={};for(const name of ['Hips','Spine','Chest','Neck','Head','LeftUpperArm','LeftLowerArm','LeftHand','RightUpperArm','RightLowerArm','RightHand','LeftUpperLeg','LeftLowerLeg','LeftFoot','RightUpperLeg','RightLowerLeg','RightFoot'])p.skeletonBones[name]=model.getObjectByName(name);p.skeletonMixer=new THREE.AnimationMixer(model);p.skeletonActions={};for(const clip of skeletonAsset.animations||[]){const key=clip.name.toLowerCase();p.skeletonActions[key]=p.skeletonMixer.clipAction(clip)}p.skeletonAnim='';p.animationRagdoll=false;p.skeletonRestPose={};for(const [boneName,bone] of Object.entries(p.skeletonBones))if(bone)p.skeletonRestPose[boneName]={x:bone.rotation.x,y:bone.rotation.y,z:bone.rotation.z};scene.add(model);for(const part of p.rigMeshes)part.mesh.visible=false;playCharacterAnimation(p,'idle-subtle',0)}
-function playCharacterAnimation(p,name,dt){if(!p.skeletonMixer||!p.skeletonActions)return;const names=Object.keys(p.skeletonActions);const aliases={'idle-subtle':['idle','stand','breath'],walk:['walk','walking','locomotion'],jog:['jog','run','running','locomotion'],sprint:['sprint','run','running','locomotion'],'jump-2':['jump','fall']};let key=p.skeletonActions[name]?name:names.find(k=>(aliases[name]||[]).some(a=>k===a||k.includes(a)));if(!key&&name==='idle-subtle')key=names.find(k=>k.includes('idle'))||names[0];if(key&&p.skeletonAnim!==key){const old=p.skeletonActions[p.skeletonAnim];if(old)old.fadeOut(.08);const next=p.skeletonActions[key];next.reset();next.enabled=true;next.setEffectiveWeight(1);next.setEffectiveTimeScale(1);next.setLoop(name==='jump-2'?THREE.LoopOnce:THREE.LoopRepeat,name==='jump-2'?1:Infinity);next.clampWhenFinished=name==='jump-2';next.fadeIn(.08).play();p.skeletonAnim=key}if(key){const action=p.skeletonActions[key];if(action&&name!=='jump-2')action.setEffectiveTimeScale(name==='sprint'?1.2:name==='jog'?1.08:1);p.skeletonMixer.update(dt)}else if(p.skeletonMixer)p.skeletonMixer.update(dt)}
-function updateSkeletonVisual(p,dt){if(!p.skeletonRoot)return;const ragdoll=!!(p.recoveryActive||p.isRecovering||p.ragdollTimer>0);if(ragdoll){if(!p.animationRagdoll){p.skeletonMixer.stopAllAction();p.skeletonAnim='';p.animationRagdoll=true}syncSkeletonVisual(p);return}if(p.animationRagdoll){p.animationRagdoll=false;playCharacterAnimation(p,'idle-subtle',0)}const forward=p.body.quaternion.vmult(v(0,0,-1));p.skeletonRoot.position.set(p.body.position.x,p.body.position.y-1.35,p.body.position.z);p.skeletonRoot.rotation.y=Math.atan2(-forward.x,-forward.z);const moving=(p.moveAmount||0)>.05;let clip='idle-subtle';if(!p.grounded)clip='jump-2';else if((p.moveAmount||0)>.82)clip='sprint';else if((p.moveAmount||0)>.35)clip='jog';else if(moving)clip='walk';playCharacterAnimation(p,clip,dt);const phase=p.walkPhase||0,amp=moving?Math.min(.72,(p.moveAmount||0)*.72):.025,attack=p.attackVisual||0;for(const [n,b] of Object.entries(p.skeletonBones)){if(!b)continue;const rest=p.skeletonRestPose?.[n]||{x:0,y:0,z:0};b.rotation.set(rest.x,rest.y,rest.z)}const swing=Math.sin(phase)*amp;for(const [n,sign] of [['LeftUpperLeg',1],['RightUpperLeg',-1],['LeftLowerLeg',-1],['RightLowerLeg',1],['LeftUpperArm',-1],['RightUpperArm',1]]){const b=p.skeletonBones[n];if(b)b.rotation.x+=(n.includes('LowerLeg')?Math.max(0,swing*sign)*.8:swing*sign*.85)}if(attack>0){const armName=p.attackSide==='left'?'LeftUpperArm':'RightUpperArm',armBone=p.skeletonBones[armName];if(p.attackSide==='kick'){const legBone=p.skeletonBones.LeftUpperLeg;if(legBone)legBone.rotation.x-=attack*1.45}else if(armBone){armBone.rotation.x+=attack*1.8;armBone.rotation.z+=(p.attackSide==='left' ? .35 : -.35)*attack}p.attackVisual=Math.max(0,attack-dt*3.2)}}
-function say(t){/* no floating tutorial/event text during chaotic fights */$('toast').style.display='none'}
+function findSkeletonClip(p,requested){
+ if(!p?.skeletonActions)return null;
+ const names=Object.keys(p.skeletonActions);
+ const aliases={
+  'idle-subtle':['idle','stand','breath','rest'],
+  walk:['walk','walking','locomotion'],
+  jog:['jog','run','running','locomotion'],
+  sprint:['sprint','run','running'],
+  'jump-2':['jump','takeoff'],
+  fall:['fall','falling','air'],
+  punch:['punch','jab','attack','hit'],
+  kick:['kick'],
+  grab:['grab','reach'],
+  'get-up':['get up','getup','stand up','recover']
+ };
+ const wanted=aliases[requested]||[requested];
+ for(const a of wanted){const exact=names.find(k=>k===a);if(exact)return exact}
+ for(const a of wanted){const match=names.find(k=>k.includes(a));if(match)return match}
+ return null;
+}
+function playCharacterAnimation(p,name,dt){
+ if(!p?.skeletonMixer||!p.skeletonActions)return;
+ const key=findSkeletonClip(p,name);
+ if(key&&p.skeletonAnim!==key){
+  const old=p.skeletonActions[p.skeletonAnim];if(old)old.fadeOut(.12);
+  const next=p.skeletonActions[key];next.reset();next.enabled=true;next.setEffectiveWeight(1);next.setEffectiveTimeScale(name==='sprint'?1.2:name==='jog'?1.08:1);
+  next.setLoop(name==='jump-2'||name==='fall'?THREE.LoopOnce:THREE.LoopRepeat,name==='jump-2'||name==='fall'?1:Infinity);
+  next.clampWhenFinished=name==='jump-2'||name==='fall';next.fadeIn(.12).play();p.skeletonAnim=key;
+ }
+ p.skeletonMixer.update(Math.max(0,Math.min(dt||0,.05)));
+}
+function updateSkeletonVisual(p,dt){
+ if(!p?.skeletonRoot)return;
+ const ragdoll=!!(p.recoveryActive||p.isRecovering||p.ragdollTimer>0);
+ if(ragdoll){
+  if(!p.animationRagdoll){p.skeletonMixer.stopAllAction();p.skeletonAnim='';p.animationRagdoll=true}
+  syncSkeletonVisual(p);return;
+ }
+ if(p.animationRagdoll){p.animationRagdoll=false;p.skeletonRoot.updateMatrixWorld(true);playCharacterAnimation(p,'idle-subtle',0)}
+ const forward=p.body.quaternion.vmult(v(0,0,-1));
+ p.skeletonRoot.position.set(p.body.position.x,p.body.position.y-1.35,p.body.position.z);
+ p.skeletonRoot.rotation.y=Math.atan2(-forward.x,-forward.z);
+ const moving=(p.moveAmount||0)>.05;
+ let clip='idle-subtle';
+ if(!p.grounded)clip='jump-2';
+ else if((p.moveAmount||0)>.82)clip='sprint';
+ else if((p.moveAmount||0)>.35)clip='jog';
+ else if(moving)clip='walk';
+ playCharacterAnimation(p,clip,dt);
+}function say(t){/* no floating tutorial/event text during chaotic fights */$('toast').style.display='none'}
 function log(t){const box=$('chatlog');const d=document.createElement('div');d.textContent=t;box.append(d);while(box.childElementCount>80)box.firstElementChild.remove();box.scrollTop=box.scrollHeight}
 function mat(color,rough=.8){return new THREE.MeshStandardMaterial({color,roughness:rough})}
 function addBox(x,y,z,sx,sy,sz,color,mass=0,opts={}){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);const body=new CANNON.Body({mass,material:physMat,shape:new CANNON.Box(v(sx/2,sy/2,sz/2)),position:v(x,y,z),linearDamping:.25,angularDamping:.5});body.collisionFilterGroup=1;body.collisionFilterMask=-1;body.collisionResponse=true;body.userData={mesh,kind:opts.kind||'solid',breakable:!!opts.breakable,hp:opts.hp||0,netId:'prop'+(propIdCounter++),netDynamic:mass>0,originalMass:mass};world.addBody(body);props.push(body);return body}
