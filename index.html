@@ -181,7 +181,7 @@ function addBox(x,y,z,sx,sy,sz,color,mass=0,opts={}){const mesh=new THREE.Mesh(n
 function addSphere(x,y,z,r,color,mass=0,kind='solid'){const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),mat(color));mesh.castShadow=true;scene.add(mesh);const body=new CANNON.Body({mass,shape:new CANNON.Sphere(r),position:v(x,y,z),linearDamping:.25,angularDamping:.4});body.collisionFilterGroup=1;body.collisionFilterMask=-1;body.collisionResponse=true;body.userData={mesh,kind,netId:'prop'+(propIdCounter++),netDynamic:mass>0,originalMass:mass};world.addBody(body);props.push(body);return body}
 const physMat=new CANNON.Material('solid');
 function staticPlane(x,y,z,sx,sy,sz,color){return addBox(x,y,z,sx,sy,sz,color,0)}
-function addCylinderRoller(x,y,z,length,color){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,length,16),mat(color,.45));mesh.rotation.z=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);const body=new CANNON.Body({mass:0,shape:new CANNON.Cylinder(.48,.48,length,16),position:v(x,y,z)});body.quaternion.setFromEuler(0,0,Math.PI/2);world.addBody(body);props.push(body);body.userData={mesh,kind:'roller',netId:'prop'+(propIdCounter++),netDynamic:false}}
+function addCylinderRoller(x,y,z,length,color){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,length,16),mat(color,.45));mesh.rotation.z=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);const body=new CANNON.Body({mass:0,shape:new CANNON.Box(v(length/2,.48,.48)),position:v(x,y,z)});body.quaternion.setFromEuler(0,0,Math.PI/2);world.addBody(body);props.push(body);body.userData={mesh,kind:'roller',netId:'prop'+(propIdCounter++),netDynamic:false}}
 
 const SET_PALETTE={
  lifts:{top:0x10233e,bottom:0x79a9c8,fog:0x334f68,accent:0x49b7d0},
@@ -387,7 +387,7 @@ function buildTestFurniture(){
 }
 function makeSegment(x,y,z,radius,length,mass,color){
  const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,6,16),mat(color));mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
- const shape=new CANNON.Cylinder(radius*.92,radius*.92,length+radius*1.5,12);
+ const shape=new CANNON.Box(v(radius*.92,(length+radius*1.5)/2,radius*.92));
  const body=new CANNON.Body({mass,position:v(x,y,z),linearDamping:.34,angularDamping:.78,shape});body.collisionFilterGroup=1;body.collisionFilterMask=-1;body.collisionResponse=true;world.addBody(body);return {mesh,body};
 }
 function detail(parent,geometry,color,x,y,z,rough=.7){const mesh=new THREE.Mesh(geometry,mat(color,rough));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
