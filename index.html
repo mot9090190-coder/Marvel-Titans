@@ -67,8 +67,12 @@ let roundEnded=false,roundNotice=false;let scene,camera,renderer,world,clock,pla
 const $=id=>document.getElementById(id),v=(x,y,z)=>new CANNON.Vec3(x,y,z),tv=(x,y,z)=>new THREE.Vector3(x,y,z);
 const __cannonClipAgainstHull=CANNON.ConvexPolyhedron.prototype.clipAgainstHull;
 CANNON.ConvexPolyhedron.prototype.clipAgainstHull=function(posA,quatA,hullB,posB,quatB,normal,minDist,maxDist,result){
- const validHull=h=>h&&Array.isArray(h.faces)&&h.faces.length>0&&Array.isArray(h.vertices)&&h.vertices.length>=4&&h.faces.every(f=>Array.isArray(f)&&f.length>=3&&f.every(i=>Number.isInteger(i)&&i>=0&&i<h.vertices.length));
- if(!validHull(this)||!validHull(hullB))return;
+ const finiteVec=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&Number.isFinite(q.z);
+ const validHull=h=>h&&Array.isArray(h.faces)&&h.faces.length>0&&Array.isArray(h.vertices)&&h.vertices.length>=4&&Array.isArray(h.faceNormals)&&h.faceNormals.length===h.faces.length&&h.faces.every(f=>Array.isArray(f)&&f.length>=3&&f.every(i=>Number.isInteger(i)&&i>=0&&i<h.vertices.length))&&h.faceNormals.every(finiteVec)&&h.vertices.every(finiteVec);
+ if(!validHull(this)||!validHull(hullB)||!finiteVec(normal)||!Number.isFinite(normal.lengthSquared())||normal.lengthSquared()<1e-12)return;
+ let best=-Infinity,hasUsableFace=false;
+ for(let i=0;i<hullB.faceNormals.length;i++){const n=hullB.faceNormals[i];if(finiteVec(n)&&Number.isFinite(n.dot(normal))){hasUsableFace=true;best=Math.max(best,n.dot(normal));}}
+ if(!hasUsableFace||!Number.isFinite(best))return;
  return __cannonClipAgainstHull.call(this,posA,quatA,hullB,posB,quatB,normal,minDist,maxDist,result);
 };
 const netQ=new THREE.Quaternion(),netTargetQ=new THREE.Quaternion();
