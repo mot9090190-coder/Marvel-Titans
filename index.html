@@ -260,12 +260,12 @@ function addJoint(p,a,b,type,pivotA,pivotB,angle=Math.PI/3){
 function makePlayer(name,color,x,z,isBot=false,id=''){
  const root=new THREE.Group();scene.add(root);
  const torsoProfile=[new THREE.Vector2(0,-.39),new THREE.Vector2(.22,-.39),new THREE.Vector2(.31,-.29),new THREE.Vector2(.34,.22),new THREE.Vector2(.27,.38),new THREE.Vector2(0,.4)];const torsoGeometry=new THREE.LatheGeometry(torsoProfile,20);torsoGeometry.scale(1,1,.62);const torsoMesh=new THREE.Mesh(torsoGeometry,mat(color));torsoMesh.castShadow=true;scene.add(torsoMesh);detail(torsoMesh,new THREE.BoxGeometry(.43,.34,.035),0x263448,0,.025,-.198,.5);detail(torsoMesh,new THREE.BoxGeometry(.34,.045,.045),0xe4ad49,0,-.18,-.222,.45);detail(torsoMesh,new THREE.SphereGeometry(.065,12,8),0xf0c35c,0,.08,-.235,.4);
- const torso=new CANNON.Body({mass:4.2,position:v(x,1.34,z),linearDamping:.32,angularDamping:.82,shape:new CANNON.Box(v(.34,.39,.19))});torso.userData={player:true};world.addBody(torso);
+ const torso=new CANNON.Body({mass:4.2,position:v(x,1.34,z),linearDamping:.08,angularDamping:.12,shape:new CANNON.Box(v(.34,.39,.19))});torso.userData={player:true};world.addBody(torso);
  const p={name,color,x,z,isBot,id,root,torso,body:torso,spawnY:1.44,ragdollTimer:0,alive:true,stun:0,grounded:false,jumpLock:false,team:isBot?Math.floor(Math.random()*2):0,brain:Math.random(),lastAttack:0,constraints:[],rigBodies:[torso],rigMeshes:[{mesh:torsoMesh,body:torso}]};
  const pelvisMesh=new THREE.Mesh(new THREE.BoxGeometry(.48,.3,.34),mat(color));pelvisMesh.castShadow=true;scene.add(pelvisMesh);detail(pelvisMesh,new THREE.BoxGeometry(.49,.065,.355),0x293648,0,.055,-.005,.55);
- const pelvis=new CANNON.Body({mass:1.5,position:v(x,.87,z),linearDamping:.16,angularDamping:.55,shape:new CANNON.Box(v(.24,.15,.17))});world.addBody(pelvis);p.pelvis=pelvis;p.rigBodies.push(pelvis);p.rigMeshes.push({mesh:pelvisMesh,body:pelvis});
+ const pelvis=new CANNON.Body({mass:1.5,position:v(x,.87,z),linearDamping:.08,angularDamping:.14,shape:new CANNON.Box(v(.24,.15,.17))});world.addBody(pelvis);p.pelvis=pelvis;p.rigBodies.push(pelvis);p.rigMeshes.push({mesh:pelvisMesh,body:pelvis});
  const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.255,18,14),mat(0xf0c7a2));headMesh.castShadow=true;scene.add(headMesh);const hair=detail(headMesh,new THREE.SphereGeometry(.258,18,10,0,Math.PI*2,0,Math.PI*.48),0x273244,0,.105,0,.8);for(const side of [-1,1]){detail(headMesh,new THREE.SphereGeometry(.045,10,8),0xf8f6ef,side*.085,.025,-.218,.35);detail(headMesh,new THREE.SphereGeometry(.021,10,8),0x17212d,side*.085,.025,-.257,.3);detail(headMesh,new THREE.BoxGeometry(.075,.018,.018),0x493b34,side*.085,.09,-.235,.7)}detail(headMesh,new THREE.BoxGeometry(.105,.018,.016),0x754b43,0,-.09,-.237,.8);
- const headB=new CANNON.Body({mass:.65,position:v(x,2.02,z),linearDamping:.13,angularDamping:.4,shape:new CANNON.Sphere(.255)});world.addBody(headB);p.headB=headB;p.head=headMesh;p.rigBodies.push(headB);p.rigMeshes.push({mesh:headMesh,body:headB});
+ const headB=new CANNON.Body({mass:.65,position:v(x,2.02,z),linearDamping:.06,angularDamping:.10,shape:new CANNON.Sphere(.255)});world.addBody(headB);p.headB=headB;p.head=headMesh;p.rigBodies.push(headB);p.rigMeshes.push({mesh:headMesh,body:headB});
  p.arms=[];p.legs=[];p.armMotors=[];p.legMotors=[];p.hipMotors=[];
  for(const side of [-1,1]){
   const upperArm=makeSegment(x+side*.53,1.41,z,.145,.27,.48,color),lowerArm=makeSegment(x+side*.58,.96,z,.13,.25,.38,color);
@@ -277,9 +277,9 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
   for(const part of [upperArm,lowerArm,upperLeg,lowerLeg]){p.rigBodies.push(part.body);p.rigMeshes.push(part)}
   p.rigBodies.push(foot);p.rigMeshes.push({mesh:footMesh,body:foot});
   addJoint(p,torso,upperArm.body,'cone',v(side*.34,.24,0),v(-side*.19,.17,0),Math.PI/2.5);
-  const armHinge=addJoint(p,upperArm.body,lowerArm.body,'hinge',v(side*.05,-.27,0),v(0,.18,0));armHinge.enableMotor();armHinge.setMotorMaxForce(.55);p.armMotors.push(armHinge);
-  const hipHinge=addJoint(p,pelvis,upperLeg.body,'hinge',v(side*.16,-.08,0),v(-side*.03,.22,0));hipHinge.enableMotor();hipHinge.setMotorMaxForce(12);p.hipMotors.push(hipHinge);
-  const legHinge=addJoint(p,upperLeg.body,lowerLeg.body,'hinge',v(0,-.2,0),v(0,.24,0));legHinge.enableMotor();legHinge.setMotorMaxForce(1.4);p.legMotors.push(legHinge);
+  const armHinge=addJoint(p,upperArm.body,lowerArm.body,'hinge',v(side*.05,-.27,0),v(0,.18,0));p.armMotors.push(armHinge);
+  const hipHinge=addJoint(p,pelvis,upperLeg.body,'hinge',v(side*.16,-.08,0),v(-side*.03,.22,0));p.hipMotors.push(hipHinge);
+  const legHinge=addJoint(p,upperLeg.body,lowerLeg.body,'hinge',v(0,-.2,0),v(0,.24,0));p.legMotors.push(legHinge);
   addJoint(p,lowerLeg.body,foot,'cone',v(0,-.065,0),v(0,.05,.05),Math.PI/5);
  }
  addJoint(p,torso,headB,'cone',v(0,.39,0),v(0,-.23,0),Math.PI/5);
@@ -288,8 +288,8 @@ function makePlayer(name,color,x,z,isBot=false,id=''){
  // Prevent a ragdoll from colliding with its own limbs; keep collisions with the arena, props and other players.
  // Spawn the complete joint chain above the floor; feet and shins previously intersected the arena at frame zero.
   for(const b of p.rigBodies){b.position.y+=.10;b.previousPosition.y+=.10;b.aabbNeedsUpdate=true;b.allowSleep=false;b.wakeUp()}p.spawnY=p.body.position.y;p.standPose=p.rigBodies.map(b=>({body:b,dx:b.position.x-p.body.position.x,dy:b.position.y-p.body.position.y,dz:b.position.z-p.body.position.z}));
-  const collisionGroup=1 << (players.length+1);for(let boneIndex=0;boneIndex<p.rigBodies.length;boneIndex++){const b=p.rigBodies[boneIndex];b.collisionFilterGroup=collisionGroup;b.collisionFilterMask=~collisionGroup;b.userData={...(b.userData||{}),owner:p,boneIndex};b.addEventListener('collide',e=>{const c=e.contact;if(!c||!c.ni)return;const up=c.bi===b?-c.ni.y:c.ni.y;if(up>.45&&b.velocity.y<2.5)p.grounded=true;const other=e.body;if(!other||other===b)return;const rv=b.velocity.vsub(other.velocity),impact=rv.length();if(impact<3.2)return;const normal=c.ni.clone();if(c.bi===b)normal.negate(normal);const impulse=Math.min(3.2,Math.max(0,(impact-2.8)*.12));if(impulse>.08&&b.mass>0){const point=c.bi===b&&c.ri?b.position.vadd(c.ri):c.rj?b.position.vadd(c.rj):b.position;const lever=point.vsub(b.position);const cross=lever.cross(normal);b.applyTorque(v(cross.x*impulse*2.4,cross.y*impulse*1.1,cross.z*impulse*2.4));}p.lastBoneHit={index:b.userData.boneIndex,force:impact,time:performance.now()};p.boneHitReact=Math.max(p.boneHitReact||0,Math.min(.55,(impact-3)*.045));if(impact>7.0&&p.ragdollTimer<=0&&(p.recoveryCooldown||0)<=0&&!p.isRecovering){p.ragdollTimer=Math.min(1.25,.65+(impact-7)*.045);p.downTime=0;p.isRecovering=true;p.recoveryActive=true;p.uprightStableTime=0;p.recoveryCooldown=1.6;setRagdollMotors(p,false);for(const rb of p.rigBodies){rb.allowSleep=false;rb.wakeUp()}}else if(impact>5.2&&p.ragdollTimer<=0){p.stun=Math.max(p.stun,.18);b.wakeUp()}})}
- for(const b of p.rigBodies){b.linearDamping=.16;b.angularDamping=.32;b.allowSleep=false;b.wakeUp()}p.body.linearDamping=.12;p.body.angularDamping=.22;p.pelvis.linearDamping=.14;p.pelvis.angularDamping=.25;p.recoveryCooldown=0;p.downTime=0;p.recoveryPulse=0;p.recoveryActive=false;p.uprightStableTime=0;players.push(p);if(skeletonAsset)addSkeletonVisual(p);return p;
+  const collisionGroup=1 << (players.length+1);for(let boneIndex=0;boneIndex<p.rigBodies.length;boneIndex++){const b=p.rigBodies[boneIndex];b.collisionFilterGroup=collisionGroup;b.collisionFilterMask=~collisionGroup;b.userData={...(b.userData||{}),owner:p,boneIndex};b.addEventListener('collide',e=>{const c=e.contact;if(!c||!c.ni)return;const up=c.bi===b?-c.ni.y:c.ni.y;if(up>.45&&b.velocity.y<2.5)p.grounded=true;const other=e.body;if(!other||other===b)return;const rv=b.velocity.vsub(other.velocity),impact=rv.length();if(impact<3.2)return;const normal=c.ni.clone();if(c.bi===b)normal.negate(normal);const impulse=Math.min(3.2,Math.max(0,(impact-2.8)*.12));if(impulse>.08&&b.mass>0){const point=c.bi===b&&c.ri?b.position.vadd(c.ri):c.rj?b.position.vadd(c.rj):b.position;const lever=point.vsub(b.position);const cross=lever.cross(normal);b.applyTorque(v(cross.x*impulse*2.4,cross.y*impulse*1.1,cross.z*impulse*2.4));}p.lastBoneHit={index:b.userData.boneIndex,force:impact,time:performance.now()};p.boneHitReact=Math.max(p.boneHitReact||0,Math.min(.55,(impact-3)*.045));if(impact>5.2&&p.ragdollTimer<=0&&(p.recoveryCooldown||0)<=0&&!p.isRecovering){p.ragdollTimer=Math.min(1.8,.95+(impact-5.2)*.06);p.downTime=0;p.isRecovering=true;p.recoveryActive=true;p.standBlend=0;p.recoveryCooldown=.9;setRagdollMotors(p,false);for(const rb of p.rigBodies){rb.allowSleep=false;rb.wakeUp()}}else if(impact>5.2&&p.ragdollTimer<=0){p.stun=Math.max(p.stun,.18);b.wakeUp()}})}
+ for(const b of p.rigBodies){b.linearDamping=.075;b.angularDamping=.11;b.allowSleep=false;b.wakeUp()}p.body.linearDamping=.07;p.body.angularDamping=.10;p.pelvis.linearDamping=.075;p.pelvis.angularDamping=.11;p.recoveryCooldown=0;p.downTime=0;p.recoveryPulse=0;p.recoveryActive=false;p.uprightStableTime=0;players.push(p);if(skeletonAsset)addSkeletonVisual(p);return p;
 }
 function addMicroArmor(p){
  const total=5000,parts=p.rigMeshes,base=Math.floor(total/parts.length),extra=total%parts.length,plateGeo=new THREE.BoxGeometry(.018,.009,.014),armorMat=new THREE.MeshStandardMaterial({color:p.color,metalness:.28,roughness:.58}),dummy=new THREE.Object3D();
@@ -298,17 +298,12 @@ function addMicroArmor(p){
 function syncPlayers(dt){for(const p of players){for(const part of p.rigMeshes){part.mesh.position.set(part.body.position.x,part.body.position.y,part.body.position.z);part.mesh.quaternion.set(part.body.quaternion.x,part.body.quaternion.y,part.body.quaternion.z,part.body.quaternion.w)}p.root.position.set(p.body.position.x,p.body.position.y,p.body.position.z);p.root.quaternion.set(p.body.quaternion.x,p.body.quaternion.y,p.body.quaternion.z,p.body.quaternion.w);updateSkeletonVisual(p,dt)}}
 function removePlayerRig(p){if(!p)return;if(remoteGrabs.has(p.id)){world.removeConstraint(remoteGrabs.get(p.id));remoteGrabs.delete(p.id)}if(remotePlayerGrabs.has(p.id)){world.removeConstraint(remotePlayerGrabs.get(p.id));remotePlayerGrabs.delete(p.id)}for(const [id,c] of remotePlayerGrabs)if(c.bodyA===p.body||c.bodyB===p.body){world.removeConstraint(c);remotePlayerGrabs.delete(id)}if(p===localPlayer){for(const c of remotePlayerGrabs.values())world.removeConstraint(c);remotePlayerGrabs.clear()}if(grabbed&&(grabbed.owner===p||(p.rigBodies||[]).includes(grabbed.body)))releaseGrab();for(const c of p.constraints||[])world.removeConstraint(c);for(const b of p.rigBodies||[p.body,p.headB])world.removeBody(b);for(const part of p.rigMeshes||[])scene.remove(part.mesh);if(p.skeletonRoot)scene.remove(p.skeletonRoot);scene.remove(p.root);}
 function animateLocomotion(p,dx,dz,dt,intensity=1){
- const speed=Math.hypot(dx,dz);if(!p?.alive||p.isRecovering)return;
- if(speed<.05){for(const m of p.hipMotors||[]){m.enableMotor();m.setMotorMaxForce(14);m.setMotorSpeed(0)}for(const m of p.legMotors||[]){m.enableMotor();m.setMotorMaxForce(14);m.setMotorSpeed(0)}for(const m of p.armMotors||[]){m.enableMotor();m.setMotorMaxForce(1.2);m.setMotorSpeed(0)}return}
- p.walkPhase=(p.walkPhase||0)+dt*(intensity>1?13:8);
+ if(!p?.alive||p.isRecovering)return;
+ const speed=Math.hypot(dx,dz);p.walkPhase=(p.walkPhase||0)+dt*(intensity>1?10:6);
  const swing=Math.sin(p.walkPhase)*Math.min(1,speed)*intensity;
- const axis=tv(1,0,0).applyQuaternion(p.root.quaternion);
- const torque=v(axis.x*swing*2.6,axis.y*swing*2.6,axis.z*swing*2.6);
- p.legs[0].upper.body.applyTorque(torque);p.legs[1].upper.body.applyTorque(v(-torque.x,-torque.y,-torque.z));
- p.arms[0].upper.body.applyTorque(v(-torque.x*.65,-torque.y*.65,-torque.z*.65));
- p.arms[1].upper.body.applyTorque(v(torque.x*.65,torque.y*.65,torque.z*.65));
- p.hipMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(13);m.setMotorSpeed((i===0?1:-1)*swing*1.5)});p.legMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(13);m.setMotorSpeed((i===0?1:-1)*swing*1.65)});
- p.armMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(.55);m.setMotorSpeed((i===0?-1:1)*swing*1.8)});
+ p.hipMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(3.8);m.setMotorSpeed((i===0?1:-1)*swing*.72)});
+ p.legMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(2.8);m.setMotorSpeed((i===0?1:-1)*swing*.9)});
+ p.armMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(1.2);m.setMotorSpeed((i===0?-1:1)*swing*.65)});
 }
 async function startGame(online=false){if(started)return;await ensureSkeletonAsset();if(!skeletonAsset){$('menu').style.display='flex';const sub=document.querySelector('.sub');if(sub)sub.textContent='Не удалось загрузить модель скелета. Проверь соединение и обнови страницу.';throw new Error('Skeleton GLB unavailable');}roundTime=0;roundEnded=false;roundNotice=false;$('roundResult').style.display='none';propIdCounter=0;propHitTimes.clear();remoteGrabs.clear();remotePlayerGrabs.clear();mode=$('mode').value;mapName=$('map').value;players=[];props=[];effects=[];grabbed=null;hook=null;allianceSaid=false;remotePlayers.clear();
  scene=new THREE.Scene();buildAtmosphere();
@@ -323,7 +318,7 @@ async function startGame(online=false){if(started)return;await ensureSkeletonAss
  animate();
 }
 function force(p,x,z,power=28){if(!p||!p.alive)return;p.body.applyImpulse(v(x*power,2,z*power),p.body.position)}
-function attack(p,side){if(!p?.alive||p.isRecovering)return;const now=performance.now()/1000;if(now-(p.lastAttack||0)<.34)return;p.lastAttack=now;const dir=new THREE.Vector3(0,0,-1).applyQuaternion(p.root.quaternion);dir.y=0;dir.normalize();const striker=side==='left'?p.armLB:p.armRB;const reachPoint=striker.position.vadd(v(dir.x*.72,.05,dir.z*.72));striker.applyImpulse(v(dir.x*3.8,2.8,dir.z*3.8),striker.position);let target=null,hitBody=null,best=1.08,bestCenter=2.05;for(const q of players){if(q===p||!q.alive||q.isRecovering)continue;const center=q.body.position.distanceTo(p.body.position);if(center>bestCenter)continue;const to=new THREE.Vector3(q.body.position.x-p.body.position.x,0,q.body.position.z-p.body.position.z);if(to.lengthSq()<.0001)continue;to.normalize();if(to.dot(dir)<-.08)continue;for(const candidate of q.rigBodies){const d=candidate.position.distanceTo(reachPoint);if(d<best){best=d;bestCenter=center;target=q;hitBody=candidate}}}if(!target||!hitBody)return;hitBody.applyImpulse(v(dir.x*12,4.8,dir.z*12),hitBody.position);target.body.applyImpulse(v(dir.x*7,3.2,dir.z*7),target.body.position);target.pelvis.applyImpulse(v(dir.x*4.5,2.2,dir.z*4.5),target.pelvis.position);target.body.applyTorque(v(dir.z*18,0,-dir.x*18));target.lastBoneHit={index:target.rigBodies.indexOf(hitBody),force:14,time:performance.now()};target.boneHitReact=.55;target.ragdollTimer=.82;target.downTime=0;target.isRecovering=true;target.recoveryActive=true;target.uprightStableTime=0;target.recoveryCooldown=1.1;target.stun=.82;setRagdollMotors(target,false);for(const rb of target.rigBodies){rb.allowSleep=false;rb.wakeUp()}if(target.remote&&socket?.connected)socket.emit('game:attack',{targetId:target.id,dx:dir.x,dz:dir.z})}
+function attack(p,side){if(!p?.alive||p.isRecovering)return;const now=performance.now()/1000;if(now-(p.lastAttack||0)<.34)return;p.lastAttack=now;const dir=new THREE.Vector3(0,0,-1).applyQuaternion(p.root.quaternion);dir.y=0;dir.normalize();const striker=side==='left'?p.armLB:p.armRB;const reachPoint=striker.position.vadd(v(dir.x*.72,.05,dir.z*.72));striker.applyImpulse(v(dir.x*3.8,2.8,dir.z*3.8),striker.position);let target=null,hitBody=null,best=1.08,bestCenter=2.05;for(const q of players){if(q===p||!q.alive||q.isRecovering)continue;const center=q.body.position.distanceTo(p.body.position);if(center>bestCenter)continue;const to=new THREE.Vector3(q.body.position.x-p.body.position.x,0,q.body.position.z-p.body.position.z);if(to.lengthSq()<.0001)continue;to.normalize();if(to.dot(dir)<-.08)continue;for(const candidate of q.rigBodies){const d=candidate.position.distanceTo(reachPoint);if(d<best){best=d;bestCenter=center;target=q;hitBody=candidate}}}if(!target||!hitBody)return;hitBody.applyImpulse(v(dir.x*12,4.8,dir.z*12),hitBody.position);target.body.applyImpulse(v(dir.x*7,3.2,dir.z*7),target.body.position);target.pelvis.applyImpulse(v(dir.x*4.5,2.2,dir.z*4.5),target.pelvis.position);target.body.applyTorque(v(dir.z*18,0,-dir.x*18));target.lastBoneHit={index:target.rigBodies.indexOf(hitBody),force:14,time:performance.now()};target.boneHitReact=.55;target.ragdollTimer=1.15;target.downTime=0;target.isRecovering=true;target.recoveryActive=true;target.standBlend=0;target.recoveryCooldown=.75;target.stun=1.15;setRagdollMotors(target,false);for(const rb of target.rigBodies){rb.allowSleep=false;rb.wakeUp()}if(target.remote&&socket?.connected)socket.emit('game:attack',{targetId:target.id,dx:dir.x,dz:dir.z})}
 function releaseGrab(){if(!grabbed)return;if(grabbed.remote&&socket?.connected)socket.emit('game:prop-grab',{id:grabbed.targetId,action:'release'});if(grabbed.remotePlayerId&&socket?.connected)socket.emit('game:player-grab',{targetId:grabbed.remotePlayerId,action:'release'});world.removeConstraint(grabbed.constraint);if(grabbed.owner?.constraints)grabbed.owner.constraints=grabbed.owner.constraints.filter(c=>c!==grabbed.constraint);grabbed=null}
 function grab(p){if(grabbed){if(grabbed.owner===p){releaseGrab();say('Отпущено')}return}
  let best=null,bestPlayer=null,d=1.5;for(const b of props){if((!b.mass&&!b.userData.netDynamic)||b.userData.kind==='hazard')continue;const n=p.body.position.distanceTo(b.position);if(n<d){d=n;best=b;bestPlayer=null}}
@@ -338,60 +333,40 @@ function applyUprightTorque(body,strength,damping){
 }
 function setRagdollMotors(p,enabled){
  for(const m of [...p.hipMotors,...p.legMotors,...p.armMotors]){
-  if(enabled){m.enableMotor();m.setMotorSpeed(0);m.setMotorMaxForce(p.armMotors.includes(m)?1.0:18)}
+  if(enabled){m.enableMotor();m.setMotorSpeed(0);m.setMotorMaxForce(p.armMotors.includes(m)?1.4:4.2)}
   else m.disableMotor();
  }
 }
 function recoverRagdoll(p,dt){
  if(!p?.alive||p.remote)return;
- const wasRecovering=!!p.isRecovering;p.recoveryCooldown=Math.max(0,(p.recoveryCooldown||0)-dt);
+ p.recoveryCooldown=Math.max(0,(p.recoveryCooldown||0)-dt);
  p.ragdollTimer=Math.max(0,(p.ragdollTimer||0)-dt);
  const up=p.body.quaternion.vmult(v(0,1,0)),pelvisUp=p.pelvis.quaternion.vmult(v(0,1,0));
- const lowBody=p.body.position.y<1.30,lowPelvis=p.pelvis.position.y<.82;
- const tipped=up.y<.90||pelvisUp.y<.88;
- const collapsed=lowBody||lowPelvis||tipped;
- p.downTime=collapsed?(p.downTime||0)+dt:0;
- const knocked=p.ragdollTimer>0;
- const poseAligned=(p.standPose||[]).every(pose=>{const b=pose.body,offset=new CANNON.Quaternion();offset.setFromEuler(0,p.standYaw||0,0);const rel=offset.vmult(v(pose.dx,pose.dy,pose.dz));const ex=p.body.position.x+rel.x,ey=p.spawnY+pose.dy,ez=p.body.position.z+rel.z;const bu=b.quaternion.vmult(v(0,1,0));return Math.hypot(b.position.x-ex,b.position.y-ey,b.position.z-ez)<.18&&bu.y>.82});
- const stablePose=!lowBody&&!lowPelvis&&up.y>.90&&pelvisUp.y>.88&&poseAligned;
- p.uprightStableTime=stablePose?(p.uprightStableTime||0)+dt:0;
- if(knocked||p.downTime>.10)p.recoveryActive=true;
- if(p.recoveryActive&&p.ragdollTimer<=0&&p.uprightStableTime>.45)p.recoveryActive=false;
- const recovery=!!p.recoveryActive&&!knocked;
- p.isRecovering=knocked||recovery;
- if(wasRecovering&&!p.isRecovering)p.recoveryCooldown=Math.max(p.recoveryCooldown||0,.85);
- if(p.isRecovering){
-  setRagdollMotors(p,false);
-  for(const b of p.rigBodies){b.allowSleep=false;b.wakeUp()}
-  if(recovery){
-   const yaw=p.standYaw||0,standQ=new CANNON.Quaternion();standQ.setFromEuler(0,yaw,0);
-   const alpha=1-Math.exp(-dt*5.5),baseX=p.body.position.x,baseZ=p.body.position.z;
-   for(const pose of p.standPose||[]){
-    const b=pose.body,offset=standQ.vmult(v(pose.dx,pose.dy,pose.dz));
-    const tx=baseX+offset.x,ty=p.spawnY+pose.dy,tz=baseZ+offset.z;
-    b.position.x+=(tx-b.position.x)*alpha;b.position.y+=(ty-b.position.y)*alpha;b.position.z+=(tz-b.position.z)*alpha;
-    b.quaternion.slerp(standQ,alpha,b.quaternion);b.quaternion.normalize();
-    b.previousPosition.copy(b.position);b.interpolatedPosition.copy(b.position);b.previousQuaternion.copy(b.quaternion);b.interpolatedQuaternion.copy(b.quaternion);
-    b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.force.set(0,0,0);b.torque.set(0,0,0);
-    b.aabbNeedsUpdate=true;b.wakeUp();
-   }
+ const down=up.y<.55||pelvisUp.y<.5||p.body.position.y<1.02;
+ p.downTime=down?(p.downTime||0)+dt:Math.max(0,(p.downTime||0)-dt*1.5);
+ const knocked=p.ragdollTimer>0||(p.downTime<.55&&p.recoveryActive);
+ if(knocked){
+  p.recoveryActive=true;p.isRecovering=true;setRagdollMotors(p,false);
+  for(const body of p.rigBodies){body.allowSleep=false;body.wakeUp()}
+  return;
+ }
+ if(p.recoveryActive){
+  p.standBlend=Math.min(1,(p.standBlend||0)+dt*.55);
+  p.isRecovering=p.standBlend<1;
+  applyUprightTorque(p.body,18+22*p.standBlend,8);
+  applyUprightTorque(p.pelvis,12+16*p.standBlend,6);
+  if(p.standBlend>.35)setRagdollMotors(p,true);
+  if(p.standBlend>=1&&up.y>.82&&pelvisUp.y>.72){
+   p.recoveryActive=false;p.isRecovering=false;p.downTime=0;p.standBlend=0;p.recoveryCooldown=.35;
   }
   return;
  }
- p.downTime=0;
- if(up.y>.9){const forward=p.body.quaternion.vmult(v(0,0,-1));p.standYaw=Math.atan2(-forward.x,-forward.z)}
- if((p.moveAmount||0)<.05){
-  const yaw=p.standYaw||0,standQ=new CANNON.Quaternion();standQ.setFromEuler(0,yaw,0);
-  const alpha=1-Math.exp(-dt*2.4),baseX=p.body.position.x,baseZ=p.body.position.z;
-  for(const pose of p.standPose||[]){const b=pose.body,offset=standQ.vmult(v(pose.dx,pose.dy,pose.dz));const tx=baseX+offset.x,ty=p.spawnY+pose.dy,tz=baseZ+offset.z;b.position.x+=(tx-b.position.x)*alpha;b.position.y+=(ty-b.position.y)*alpha;b.position.z+=(tz-b.position.z)*alpha;b.quaternion.slerp(standQ,alpha,b.quaternion);b.quaternion.normalize();b.previousPosition.copy(b.position);b.interpolatedPosition.copy(b.position);b.previousQuaternion.copy(b.quaternion);b.interpolatedQuaternion.copy(b.quaternion);b.velocity.scale(.35,b.velocity);b.angularVelocity.scale(.35,b.angularVelocity);b.aabbNeedsUpdate=true}
- }
- applyUprightTorque(p.body,110,26);
- applyUprightTorque(p.pelvis,95,24);
- for(const leg of p.legs){applyUprightTorque(leg.upper.body,48,13);applyUprightTorque(leg.lower.body,34,10)}
- setRagdollMotors(p,true);
+ p.isRecovering=false;
+ if(up.y>.72){const forward=p.body.quaternion.vmult(v(0,0,-1));p.standYaw=Math.atan2(-forward.x,-forward.z)}
+ applyUprightTorque(p.body,20,9);applyUprightTorque(p.pelvis,13,6);
 }
-function botThink(p,dt){if(!p.alive)return;p.aiTicks=(p.aiTicks||0)+1;recoverRagdoll(p,dt);if(p.isRecovering)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}const targets=players.filter(q=>q!==p&&q.alive&&!q.isRecovering);if(!targets.length)return;const target=targets.sort((a,b)=>p.body.position.distanceTo(a.body.position)-p.body.position.distanceTo(b.body.position))[0];const dx=target.body.position.x-p.body.position.x,dz=target.body.position.z-p.body.position.z,d=Math.hypot(dx,dz)||1;p.moveAmount=d>1.25?1:0;const yaw=Math.atan2(-dx,-dz),q=new CANNON.Quaternion();q.setFromEuler(0,yaw,0);p.body.quaternion.slerp(q,Math.min(1,dt*9),p.body.quaternion);p.standYaw=yaw;const botSpeed=d>2.1?5:0,targetX=dx/d*botSpeed,targetZ=dz/d*botSpeed,blend=1-Math.exp(-dt*13);for(const b of p.rigBodies){b.velocity.x+=(targetX-b.velocity.x)*blend;b.velocity.z+=(targetZ-b.velocity.z)*blend;b.wakeUp()}animateLocomotion(p,botSpeed?dx/d:0,botSpeed?dz/d:0,dt);if(d<1.75&&Math.random()<dt*2.0)attack(p,Math.random()<.5?'left':'right');if(players.filter(q=>q.alive).length===2&&!allianceSaid&&mode!=='gang'){allianceSaid=true;say('Последние два игрока на арене!');}}
-function updatePlayer(dt){if(!localPlayer?.alive)return;const p=localPlayer;recoverRagdoll(p,dt);if(p.isRecovering)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}let x=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=stick.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);const l=Math.hypot(x,z);p.moveAmount=Math.min(1,l);if(l>1){x/=l;z/=l}const maxSpeed=actions.jump||keys.Space?6.4:5.4,targetX=x*maxSpeed,targetZ=z*maxSpeed,blend=1-Math.exp(-dt*18);for(const b of p.rigBodies){b.velocity.x+=(targetX-b.velocity.x)*blend;b.velocity.z+=(targetZ-b.velocity.z)*blend;b.wakeUp()}if(l>.08){const yaw=Math.atan2(-x,-z),q=new CANNON.Quaternion();q.setFromEuler(0,yaw,0);p.body.quaternion.slerp(q,Math.min(1,dt*12),p.body.quaternion);p.body.angularVelocity.y=0;p.standYaw=yaw}animateLocomotion(p,x,z,dt,actions.jump||keys.Space?1.35:1);const jumpDown=actions.jump||keys.Space;if(!jumpDown)p.jumpLock=false;if(jumpDown&&p.grounded&&!p.jumpLock){p.body.applyImpulse(v(x*1.5,8,z*1.5),p.body.position);p.grounded=false;p.jumpLock=true}if(actions.left||keys.KeyJ){attack(p,'left');actions.left=false}if(actions.right||keys.KeyK){attack(p,'right');actions.right=false}if(actions.grab||keys.KeyE){grab(p);actions.grab=false}if(hook){const d=hook.distanceTo(p.body.position);if(d<1.1)hook=null;else p.body.applyForce(v((hook.x-p.body.position.x)*12,Math.max(0,(hook.y-p.body.position.y))*15,(hook.z-p.body.position.z)*12),p.body.position)}}
+function botThink(p,dt){if(!p.alive)return;p.aiTicks=(p.aiTicks||0)+1;recoverRagdoll(p,dt);if(p.isRecovering)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}const targets=players.filter(q=>q!==p&&q.alive&&!q.isRecovering);if(!targets.length)return;const target=targets.sort((a,b)=>p.body.position.distanceTo(a.body.position)-p.body.position.distanceTo(b.body.position))[0];const dx=target.body.position.x-p.body.position.x,dz=target.body.position.z-p.body.position.z,d=Math.hypot(dx,dz)||1;p.moveAmount=d>1.25?1:0;const yaw=Math.atan2(-dx,-dz),q=new CANNON.Quaternion();q.setFromEuler(0,yaw,0);p.body.quaternion.slerp(q,Math.min(1,dt*9),p.body.quaternion);p.standYaw=yaw;const botSpeed=d>2.1?4.5:0,targetX=dx/d*botSpeed,targetZ=dz/d*botSpeed,blend=1-Math.exp(-dt*8);for(const b of [p.body,p.pelvis]){const k=b===p.body?1:.42;b.velocity.x+=(targetX*k-b.velocity.x)*blend;b.velocity.z+=(targetZ*k-b.velocity.z)*blend;b.wakeUp()}for(const body of p.rigBodies.slice(2))body.wakeUp();animateLocomotion(p,botSpeed?dx/d:0,botSpeed?dz/d:0,dt);if(d<1.75&&Math.random()<dt*2.0)attack(p,Math.random()<.5?'left':'right');if(players.filter(q=>q.alive).length===2&&!allianceSaid&&mode!=='gang'){allianceSaid=true;say('Последние два игрока на арене!');}}
+function updatePlayer(dt){if(!localPlayer?.alive)return;const p=localPlayer;recoverRagdoll(p,dt);if(p.isRecovering)return;if(p.stun>0){p.stun=Math.max(0,p.stun-dt);for(const m of [...(p.legMotors||[]),...(p.armMotors||[])])m.disableMotor();return}let x=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=stick.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);const l=Math.hypot(x,z);p.moveAmount=Math.min(1,l);if(l>1){x/=l;z/=l}const maxSpeed=actions.jump||keys.Space?5.8:4.7,targetX=x*maxSpeed,targetZ=z*maxSpeed,blend=1-Math.exp(-dt*9);for(const b of [p.body,p.pelvis]){const k=b===p.body?1:.42;b.velocity.x+=(targetX*k-b.velocity.x)*blend;b.velocity.z+=(targetZ*k-b.velocity.z)*blend;b.wakeUp()}for(const body of p.rigBodies.slice(2))body.wakeUp();if(l>.08){const yaw=Math.atan2(-x,-z),q=new CANNON.Quaternion();q.setFromEuler(0,yaw,0);p.body.quaternion.slerp(q,Math.min(1,dt*12),p.body.quaternion);p.body.angularVelocity.y=0;p.standYaw=yaw}animateLocomotion(p,x,z,dt,actions.jump||keys.Space?1.35:1);const jumpDown=actions.jump||keys.Space;if(!jumpDown)p.jumpLock=false;if(jumpDown&&p.grounded&&!p.jumpLock){p.body.applyImpulse(v(x*1.5,8,z*1.5),p.body.position);p.grounded=false;p.jumpLock=true}if(actions.left||keys.KeyJ){attack(p,'left');actions.left=false}if(actions.right||keys.KeyK){attack(p,'right');actions.right=false}if(actions.grab||keys.KeyE){grab(p);actions.grab=false}if(hook){const d=hook.distanceTo(p.body.position);if(d<1.1)hook=null;else p.body.applyForce(v((hook.x-p.body.position.x)*12,Math.max(0,(hook.y-p.body.position.y))*15,(hook.z-p.body.position.z)*12),p.body.position)}}
 function hazards(){for(const p of players){if(!p.alive)continue;const pos=p.body.position;if(pos.y< -4 || Math.abs(pos.x)>17 || Math.abs(pos.z)>15){p.alive=false;p.eliminatedAt=roundTime;removePlayerRig(p);if(p===localPlayer)showRoundNotice('ТЫ ВЫБЫЛ','Раунд продолжается. Дождись победителя или начни новый раунд.')}
  if(mapName==='reactor'&&Math.abs(pos.x)<2.2&&Math.abs(pos.z)<2.2&&pos.y<.5){p.body.applyImpulse(v(0,4.5,0),p.body.position);p.stun=1.2}
  }}
