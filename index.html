@@ -44,29 +44,94 @@ const qaMode=new URLSearchParams(location.search).has('qa');
 let roundEnded=false,roundNotice=false;let scene,camera,renderer,world,clock,players=[],props=[],propIdCounter=0,propHitTimes=new Map(),remoteGrabs=new Map(),remotePlayerGrabs=new Map(),effects=[],peer=null,connections=[],socket=null,host=false,roomId='',localPlayer=null,started=false,mode='melee',mapName='lifts',keys={},actions={left:false,right:false,jump:false,grab:false,kick:false},stick={x:0,y:0},grabbed=null,hook=null,roundTime=0,allianceSaid=false,networkClock=0,remotePlayers=new Map();
 const $=id=>document.getElementById(id),v=(x,y,z)=>new CANNON.Vec3(x,y,z),tv=(x,y,z)=>new THREE.Vector3(x,y,z);const netQ=new THREE.Quaternion(),netTargetQ=new THREE.Quaternion();
 let skeletonAsset=null,skeletonPromise=null;
-function ensureSkeletonAsset(){if(skeletonAsset)return Promise.resolve(skeletonAsset);if(skeletonPromise)return skeletonPromise;skeletonPromise=new Promise(resolve=>{const loader=new GLTFLoader();loader.load('./assets/mint-animated-cartoon-human-skeleton.glb',g=>{skeletonAsset=g;resolve(g)},undefined,e=>{console.warn('Skeleton GLB failed to load; using fallback rig visuals',e);resolve(null)})});return skeletonPromise}
+function createSpookySkeletonAsset(){
+ const root=new THREE.Group();root.name='SpookyChubbySkeleton';
+ const bone=new THREE.MeshStandardMaterial({color:0xe8dfc8,roughness:.94,metalness:0});
+ const boneLight=new THREE.MeshStandardMaterial({color:0xf8efd9,roughness:.9});
+ const boneShade=new THREE.MeshStandardMaterial({color:0xb6a98e,roughness:1});
+ const socket=new THREE.MeshStandardMaterial({color:0x211d2b,roughness:1});
+ const ember=new THREE.MeshStandardMaterial({color:0xff8a43,emissive:0x8b2c0c,emissiveIntensity:1.5,roughness:.35});
+ const tooth=new THREE.MeshStandardMaterial({color:0xfff3d7,roughness:.85});
+ const sph=new THREE.SphereGeometry(1,12,10);
+ const detailGeo=new THREE.IcosahedronGeometry(1,0);
+ const capsule=(r,len)=>new THREE.CapsuleGeometry(r,len,4,8);
+ const torus=new THREE.TorusGeometry(.31,.035,7,28);
+ function group(name,pos){const g=new THREE.Group();g.name=name;g.position.set(...pos);root.add(g);return g}
+ function ell(g,pos,scale,mat=bone,geo=sph){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;g.add(m);return m}
+ function rod(g,a,b,r,mat=bone){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const m=new THREE.Mesh(capsule(r,Math.max(.01,d.length()-2*r)),mat);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;m.receiveShadow=true;g.add(m);return m}
+ function nodules(g,count,radii,center=[0,0,0],seed=1){
+  let seedValue=seed>>>0;const rand=()=>{seedValue=(seedValue*1664525+1013904223)>>>0;return seedValue/4294967296};
+  const inst=new THREE.InstancedMesh(detailGeo,boneLight,count);inst.name='Bone micro-details';inst.castShadow=false;inst.receiveShadow=true;
+  const dummy=new THREE.Object3D();
+  for(let i=0;i<count;i++){let x=rand()*2-1,y=rand()*2-1,z=rand()*2-1,L=Math.hypot(x,y,z)||1;x/=L;y/=L;z/=L;const rr=.009+rand()*.014;dummy.position.set(center[0]+x*radii[0]*1.015,center[1]+y*radii[1]*1.015,center[2]+z*radii[2]*1.015);dummy.scale.set(rr*(.8+rand()*.5),rr*(.65+rand()*.5),rr*(.8+rand()*.5));dummy.rotation.set(rand()*6.28,rand()*6.28,rand()*6.28);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix)}
+  inst.instanceMatrix.needsUpdate=true;g.add(inst);
+ }
+ // Skull: broad round cranium, heavy jaw, deep sockets, ember eyes and little teeth.
+ const head=group('Head',[0,.67,0]);
+ ell(head,[0,0,0],[.49,.47,.43],bone);
+ ell(head,[0,-.245,-.015],[.34,.17,.34],boneShade);
+ ell(head,[0,-.215,-.07],[.32,.13,.31],boneLight);
+ for(const x of [-.205,.205]){ell(head,[x,.07,-.365],[.15,.17,.075],socket);ell(head,[x,.07,-.421],[.076,.087,.026],ember);ell(head,[x,.07,-.443],[.032,.043,.012],socket)}
+ ell(head,[0,-.075,-.421],[.055,.085,.026],socket);
+ for(let i=0;i<7;i++){const x=(i-3)*.078;ell(head,[x,-.292,-.312],[.026,.052,.027],tooth,new THREE.BoxGeometry(1,1,1))}
+ for(const side of [-1,1])rod(head,[side*.31,.30,.01],[side*.43,.51,.02],.07,boneShade);
+ nodules(head,230,[.49,.47,.43],[0,0,0],1001);
+ // Barrel torso and thick horizontal ribs.
+ const chest=group('Chest',[0,.03,0]);
+ ell(chest,[0,0,0],[.405,.45,.30],boneShade);
+ ell(chest,[0,.015,-.018],[.36,.415,.285],bone);
+ for(let i=0;i<5;i++){const ring=new THREE.Mesh(torus,i%2?boneLight:bone);ring.position.y=-.28+i*.14;ring.rotation.x=Math.PI/2;ring.scale.set(1,.78,1);ring.castShadow=true;ring.receiveShadow=true;chest.add(ring)}
+ rod(chest,[0,-.34,-.30],[0,.34,-.30],.055,boneLight);
+ for(let i=0;i<9;i++)ell(chest,[0,-.34+i*.085,.29],[.07,.052,.055],boneLight);
+ nodules(chest,220,[.405,.45,.30],[0,0,0],1002);
+ const hips=group('Hips',[0,-.46,0]);
+ ell(hips,[0,0,0],[.32,.22,.27],bone);
+ ell(hips,[0,-.035,.005],[.25,.14,.22],boneShade);
+ rod(hips,[-.23,.03,0],[-.34,-.18,0],.055,boneLight);rod(hips,[.23,.03,0],[.34,-.18,0],.055,boneLight);
+ nodules(hips,130,[.32,.22,.27],[0,0,0],1003);
+ const neck=group('Neck',[0,.45,0]);ell(neck,[0,0,0],[.15,.16,.15],bone);rod(neck,[0,-.12,0],[0,.13,0],.12,boneLight);nodules(neck,55,[.15,.16,.15],[0,0,0],1004);
+ function arm(name,x,y,seed){
+  const upper=group(name,[x,y,0]);ell(upper,[0,.13,0],[.19,.18,.18],boneLight);rod(upper,[0,.14,0],[0,-.20,0],.145,bone);ell(upper,[0,-.19,0],[.16,.15,.15],boneShade);nodules(upper,115,[.18,.18,.18],[0,.13,0],seed);
+ }
+ function forearm(name,x,y,seed){
+  const g=group(name,[x,y,0]);ell(g,[0,.16,0],[.145,.14,.14],boneLight);rod(g,[0,.13,0],[0,-.20,0],.12,bone);ell(g,[0,-.20,0],[.14,.14,.14],boneShade);nodules(g,95,[.14,.22,.14],[0,0,0],seed);
+ }
+ arm('LeftUpperArm',-.43,-.03,1005);arm('RightUpperArm',.43,-.03,1006);
+ forearm('LeftLowerArm',-.49,-.34,1007);forearm('RightLowerArm',.49,-.34,1008);
+ for(const [name,x,seed] of [['LeftHand',-.50,1009],['RightHand',.50,1010]]){
+  const g=group(name,[x,-.61,0]);ell(g,[0,0,0],[.16,.12,.15],bone);
+  for(let i=0;i<4;i++){const fx=(i-1.5)*.075;rod(g,[fx,-.04,0],[fx*1.12,-.18,-.015],.034,boneLight)}
+  rod(g,[-.11,.015,0],[-.21,-.10,-.02],.04,boneShade);nodules(g,45,[.16,.12,.15],[0,0,0],seed);
+ }
+ function leg(name,x,y,seed){
+  const g=group(name,[x,y,0]);ell(g,[0,.18,0],[.205,.19,.19],boneLight);rod(g,[0,.16,0],[0,-.23,0],.17,bone);ell(g,[0,-.23,0],[.19,.16,.18],boneShade);nodules(g,125,[.205,.19,.19],[0,.18,0],seed);
+ }
+ function shin(name,x,y,seed){
+  const g=group(name,[x,y,0]);ell(g,[0,.18,0],[.155,.14,.15],boneLight);rod(g,[0,.15,0],[0,-.24,0],.135,bone);ell(g,[0,-.24,0],[.15,.14,.15],boneShade);nodules(g,100,[.155,.24,.15],[0,0,0],seed);
+ }
+ leg('LeftUpperLeg',-.19,-.55,1011);leg('RightUpperLeg',.19,-.55,1012);
+ shin('LeftLowerLeg',-.19,-.91,1013);shin('RightLowerLeg',.19,-.91,1014);
+ for(const [name,x,seed] of [['LeftFoot',-.19,1015],['RightFoot',.19,1016]]){
+  const g=group(name,[x,-1.15,-.02]);ell(g,[0,0,-.07],[.22,.12,.31],bone);ell(g,[0,.055,.035],[.17,.13,.18],boneShade);
+  for(let i=0;i<5;i++)ell(g,[(i-2)*.075,-.04,-.30],[.045,.055,.055],boneLight);
+  nodules(g,75,[.22,.12,.31],[0,0,-.07],seed);
+ }
+ return root;
+}
+function ensureSkeletonAsset(){if(skeletonAsset)return Promise.resolve(skeletonAsset);skeletonAsset={scene:createSpookySkeletonAsset(),animations:[]};return Promise.resolve(skeletonAsset)}
 function setBoneWorldTransform(bone,position,quaternion){if(!bone||!bone.parent)return;bone.parent.updateWorldMatrix(true,false);const local=position.clone();bone.parent.worldToLocal(local);bone.position.copy(local);const parentQ=new THREE.Quaternion();bone.parent.getWorldQuaternion(parentQ);bone.quaternion.copy(parentQ.invert().multiply(quaternion));bone.updateMatrix();bone.updateMatrixWorld(true)}
 function syncSkeletonVisual(p){if(!p?.skeletonRoot||!p.skeletonBones)return;const pose=b=>({position:new THREE.Vector3(b.position.x,b.position.y,b.position.z),quaternion:new THREE.Quaternion(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w)});const pelvis=pose(p.pelvis),torso=pose(p.body),head=pose(p.headB),lerp=(a,b,t)=>a.clone().lerp(b,t),identity=new THREE.Quaternion();const armL=p.arms[1],armR=p.arms[0],legL=p.legs[1],legR=p.legs[0];const armEnd=(b)=>{const q=pose(b);q.position.add(new THREE.Vector3(0,-.18,0).applyQuaternion(q.quaternion));return q};const map=[['Hips',pelvis],['Spine',{position:lerp(pelvis.position,torso.position,.48),quaternion:torso.quaternion}],['Chest',torso],['Neck',{position:lerp(torso.position,head.position,.72),quaternion:head.quaternion}],['Head',head],['LeftUpperArm',pose(armL.upper.body)],['LeftLowerArm',pose(armL.lower.body)],['LeftHand',armEnd(armL.lower.body)],['RightUpperArm',pose(armR.upper.body)],['RightLowerArm',pose(armR.lower.body)],['RightHand',armEnd(armR.lower.body)],['LeftUpperLeg',pose(legL.upper.body)],['LeftLowerLeg',pose(legL.lower.body)],['LeftFoot',pose(legL.foot.body)],['RightUpperLeg',pose(legR.upper.body)],['RightLowerLeg',pose(legR.lower.body)],['RightFoot',pose(legR.foot.body)]];p.skeletonRoot.updateMatrixWorld(true);for(const [name,t] of map)setBoneWorldTransform(p.skeletonBones[name],t.position,t.quaternion||identity);p.skeletonRoot.updateMatrixWorld(true)}
-function addSkeletonVisual(p){if(!skeletonAsset||p.skeletonRoot||!p.alive)return;const model=cloneSkeleton(skeletonAsset.scene);model.scale.set(2.02,1.70,2.02);model.position.set(p.body.position.x,p.body.position.y-1.35,p.body.position.z);model.traverse(o=>{if(o.isSkinnedMesh||o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(o.material){const tint=m=>{const c=m.clone();if(c.color)c.color.setHex(p.color).multiplyScalar(.72);c.roughness=.96;c.metalness=0;c.transparent=false;c.opacity=1;c.depthWrite=true;c.depthTest=true;c.colorWrite=true;c.alphaTest=.35;c.alphaMap=null;c.blending=THREE.NoBlending;c.side=THREE.DoubleSide;return c};o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material)}}});p.skeletonRoot=model;p.skeletonBones={};for(const name of ['Hips','Spine','Chest','Neck','Head','LeftUpperArm','LeftLowerArm','LeftHand','RightUpperArm','RightLowerArm','RightHand','LeftUpperLeg','LeftLowerLeg','LeftFoot','RightUpperLeg','RightLowerLeg','RightFoot'])p.skeletonBones[name]=model.getObjectByName(name);p.skeletonMixer=new THREE.AnimationMixer(model);p.skeletonActions={};for(const clip of skeletonAsset.animations||[]){const key=clip.name.toLowerCase();p.skeletonActions[key]=p.skeletonMixer.clipAction(clip)}p.skeletonAnim='';p.animationRagdoll=false;p.skeletonRestPose={};for(const [boneName,bone] of Object.entries(p.skeletonBones))if(bone)p.skeletonRestPose[boneName]={x:bone.rotation.x,y:bone.rotation.y,z:bone.rotation.z};scene.add(model);for(const part of p.rigMeshes)part.mesh.visible=false;playCharacterAnimation(p,'idle-subtle',0)}
-function findSkeletonClip(p,requested){
- if(!p?.skeletonActions)return null;
- const names=Object.keys(p.skeletonActions);
- const aliases={
-  'idle-subtle':['idle','stand','breath','rest'],
-  walk:['walk','walking','locomotion'],
-  jog:['jog','run','running','locomotion'],
-  sprint:['sprint','run','running'],
-  'jump-2':['jump','takeoff'],
-  fall:['fall','falling','air'],
-  punch:['punch','jab','attack','hit'],
-  kick:['kick'],
-  grab:['grab','reach'],
-  'get-up':['get up','getup','stand up','recover']
- };
- const wanted=aliases[requested]||[requested];
- for(const a of wanted){const exact=names.find(k=>k===a);if(exact)return exact}
- for(const a of wanted){const match=names.find(k=>k.includes(a));if(match)return match}
- return null;
+function addSkeletonVisual(p){
+ if(!skeletonAsset||p.skeletonRoot||!p.alive)return;
+ const model=cloneSkeleton(skeletonAsset.scene);
+ model.scale.set(1,1,1);
+ model.position.set(p.body.position.x,p.body.position.y-1.35,p.body.position.z);
+ model.traverse(o=>{if(o.isMesh||o.isInstancedMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
+ p.skeletonRoot=model;p.skeletonBones={};
+ for(const name of ['Hips','Spine','Chest','Neck','Head','LeftUpperArm','LeftLowerArm','LeftHand','RightUpperArm','RightLowerArm','RightHand','LeftUpperLeg','LeftLowerLeg','LeftFoot','RightUpperLeg','RightLowerLeg','RightFoot'])p.skeletonBones[name]=model.getObjectByName(name);
+ p.skeletonMixer=new THREE.AnimationMixer(model);p.skeletonActions={};p.skeletonAnim='';p.animationRagdoll=false;p.skeletonRestPose={};
+ scene.add(model);for(const part of p.rigMeshes)part.mesh.visible=false;
+ syncSkeletonVisual(p);
 }
 function playCharacterAnimation(p,name,dt){
  if(!p?.skeletonMixer||!p.skeletonActions)return;
@@ -82,22 +147,16 @@ function playCharacterAnimation(p,name,dt){
 function updateSkeletonVisual(p,dt){
  if(!p?.skeletonRoot)return;
  const ragdoll=!!(p.recoveryActive||p.isRecovering||p.ragdollTimer>0);
- if(ragdoll){
-  if(!p.animationRagdoll){p.skeletonMixer.stopAllAction();p.skeletonAnim='';p.animationRagdoll=true}
-  syncSkeletonVisual(p);return;
- }
- if(p.animationRagdoll){p.animationRagdoll=false;p.skeletonRoot.updateMatrixWorld(true);playCharacterAnimation(p,'idle-subtle',0)}
+ if(ragdoll&&!p.animationRagdoll){p.skeletonMixer?.stopAllAction();p.skeletonAnim='';p.animationRagdoll=true}
+ if(!ragdoll&&p.animationRagdoll){p.animationRagdoll=false}
  const forward=p.body.quaternion.vmult(v(0,0,-1));
  p.skeletonRoot.position.set(p.body.position.x,p.body.position.y-1.35,p.body.position.z);
  p.skeletonRoot.rotation.y=Math.atan2(-forward.x,-forward.z);
- const moving=(p.moveAmount||0)>.05;
- let clip='idle-subtle';
- if(!p.grounded)clip='jump-2';
- else if((p.moveAmount||0)>.82)clip='sprint';
- else if((p.moveAmount||0)>.35)clip='jog';
- else if(moving)clip='walk';
- playCharacterAnimation(p,clip,dt);
-}function say(t){/* no floating tutorial/event text during chaotic fights */$('toast').style.display='none'}
+ // The custom character has no borrowed animation clips: every visible bone follows
+ // its matching live Cannon ragdoll body, both while walking and while knocked down.
+ syncSkeletonVisual(p);
+}
+function say(t){/* no floating tutorial/event text during chaotic fights */$('toast').style.display='none'}
 function log(t){const box=$('chatlog');const d=document.createElement('div');d.textContent=t;box.append(d);while(box.childElementCount>80)box.firstElementChild.remove();box.scrollTop=box.scrollHeight}
 function mat(color,rough=.8){return new THREE.MeshStandardMaterial({color,roughness:rough})}
 function addBox(x,y,z,sx,sy,sz,color,mass=0,opts={}){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);const body=new CANNON.Body({mass,material:physMat,shape:new CANNON.Box(v(sx/2,sy/2,sz/2)),position:v(x,y,z),linearDamping:.25,angularDamping:.5});body.collisionFilterGroup=1;body.collisionFilterMask=-1;body.collisionResponse=true;body.userData={mesh,kind:opts.kind||'solid',breakable:!!opts.breakable,hp:opts.hp||0,netId:'prop'+(propIdCounter++),netDynamic:mass>0,originalMass:mass};world.addBody(body);props.push(body);return body}
