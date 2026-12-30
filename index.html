@@ -73,7 +73,14 @@ CANNON.ConvexPolyhedron.prototype.clipAgainstHull=function(posA,quatA,hullB,posB
  let best=-Infinity,hasUsableFace=false;
  for(let i=0;i<hullB.faceNormals.length;i++){const n=hullB.faceNormals[i];if(finiteVec(n)&&Number.isFinite(n.dot(normal))){hasUsableFace=true;best=Math.max(best,n.dot(normal));}}
  if(!hasUsableFace||!Number.isFinite(best))return;
- return __cannonClipAgainstHull.call(this,posA,quatA,hullB,posB,quatB,normal,minDist,maxDist,result);
+ try{
+  return __cannonClipAgainstHull.call(this,posA,quatA,hullB,posB,quatB,normal,minDist,maxDist,result);
+ }catch(error){
+  // Cannon-es can select face index -1 for degenerate box/convex pairs.
+  // Drop only this contact instead of aborting the entire physics world step.
+  window.__FUZZY_BAD_CONTACTS__=(window.__FUZZY_BAD_CONTACTS__||0)+1;
+  return;
+ }
 };
 const netQ=new THREE.Quaternion(),netTargetQ=new THREE.Quaternion();
 let skeletonAsset=null,skeletonPromise=null;
