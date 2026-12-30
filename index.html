@@ -84,6 +84,7 @@ function createSpookySkeletonAsset(){
  rod(chest,[0,-.34,-.30],[0,.34,-.30],.055,boneLight);
  for(let i=0;i<9;i++)ell(chest,[0,-.34+i*.085,.29],[.07,.052,.055],boneLight);
  nodules(chest,220,[.405,.45,.30],[0,0,0],1002);
+ const spine=group('Spine',[0,-.22,0]);rod(spine,[0,-.18,0],[0,.18,0],.075,boneLight);for(let i=0;i<7;i++)ell(spine,[0,-.17+i*.057,.015],[.095,.045,.085],i%2?bone:boneShade);nodules(spine,70,[.11,.22,.10],[0,0,0],1020);
  const hips=group('Hips',[0,-.46,0]);
  ell(hips,[0,0,0],[.32,.22,.27],bone);
  ell(hips,[0,-.035,.005],[.25,.14,.22],boneShade);
