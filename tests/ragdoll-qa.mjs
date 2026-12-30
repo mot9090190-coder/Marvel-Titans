@@ -54,6 +54,12 @@ try {
   if (!botMoved) throw new Error('NPC movement failed: ' + JSON.stringify({before: botsBefore, after: botsAfter}));
   await page.evaluate(() => window.__FUZZY_QA__.freezeBots());
 
+  const distantStrike = await page.evaluate(() => window.__FUZZY_QA__.strikeAtDistance(3.5));
+  if (distantStrike > 0) throw new Error('Punch connected from too far away: ' + distantStrike);
+  await page.waitForTimeout(400);
+  const closeStrike = await page.evaluate(() => window.__FUZZY_QA__.strikeAtDistance(1.4));
+  if (closeStrike <= 0) throw new Error('Close-range punch did not connect: ' + closeStrike);
+
   await page.evaluate(() => window.__FUZZY_QA__.forceDown());
   await page.waitForFunction(() => {
     const s = window.__FUZZY_QA__?.state();
