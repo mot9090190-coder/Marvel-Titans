@@ -43,7 +43,8 @@ button{border:1px solid #64788b;background:#34495b;color:#f4f6f8;border-radius:7
  }
  window.__FUZZY_BOOT_ERROR__=show;
  window.addEventListener('error',function(e){
-  show('ОШИБКА ЗАГРУЗКИ JAVASCRIPT',e.message||e.filename||'Неизвестная ошибка');
+  const detail=e.error&&(e.error.stack||e.error.message)||e.message||e.filename||'Неизвестная ошибка';
+  show('ОШИБКА ЗАГРУЗКИ JAVASCRIPT',detail);
  });
  window.addEventListener('unhandledrejection',function(e){
   const r=e.reason;show('ОШИБКА JAVASCRIPT',r&&(r.stack||r.message)||String(r||'Неизвестная ошибка'));
@@ -147,6 +148,9 @@ function setBoneWorldTransform(bone,position,quaternion){if(!bone||!bone.parent)
 function syncSkeletonVisual(p){if(!p?.skeletonRoot||!p.skeletonBones)return;const pose=b=>({position:new THREE.Vector3(b.position.x,b.position.y,b.position.z),quaternion:new THREE.Quaternion(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w)});const pelvis=pose(p.pelvis),torso=pose(p.body),head=pose(p.headB),lerp=(a,b,t)=>a.clone().lerp(b,t),identity=new THREE.Quaternion();const armL=p.arms[1],armR=p.arms[0],legL=p.legs[1],legR=p.legs[0];const armEnd=(b)=>{const q=pose(b);q.position.add(new THREE.Vector3(0,-.18,0).applyQuaternion(q.quaternion));return q};const map=[['Hips',pelvis],['Spine',{position:lerp(pelvis.position,torso.position,.48),quaternion:torso.quaternion}],['Chest',torso],['Neck',{position:lerp(torso.position,head.position,.72),quaternion:head.quaternion}],['Head',head],['LeftUpperArm',pose(armL.upper.body)],['LeftLowerArm',pose(armL.lower.body)],['LeftHand',armEnd(armL.lower.body)],['RightUpperArm',pose(armR.upper.body)],['RightLowerArm',pose(armR.lower.body)],['RightHand',armEnd(armR.lower.body)],['LeftUpperLeg',pose(legL.upper.body)],['LeftLowerLeg',pose(legL.lower.body)],['LeftFoot',pose(legL.foot.body)],['RightUpperLeg',pose(legR.upper.body)],['RightLowerLeg',pose(legR.lower.body)],['RightFoot',pose(legR.foot.body)]];p.skeletonRoot.updateMatrixWorld(true);for(const [name,t] of map)setBoneWorldTransform(p.skeletonBones[name],t.position,t.quaternion||identity);p.skeletonRoot.updateMatrixWorld(true)}
 function addSkeletonVisual(p){
  if(!skeletonAsset||p.skeletonRoot||!p.alive)return;
+ if(!Array.isArray(p.rigMeshes))p.rigMeshes=[];
+ if(!Array.isArray(p.rigBodies))p.rigBodies=[];
+ if(!Array.isArray(skeletonAsset.animations))skeletonAsset.animations=[];
  const model=cloneSkeleton(skeletonAsset.scene);
  model.scale.set(1,1,1);
  model.position.set(p.body.position.x,p.body.position.y-1.35,p.body.position.z);
@@ -154,8 +158,9 @@ function addSkeletonVisual(p){
  p.skeletonRoot=model;p.skeletonBones={};p.jellyNodes={};for(const n of ['Head','Chest','Spine','Hips','Neck','LeftUpperArm','RightUpperArm','LeftLowerArm','RightLowerArm','LeftUpperLeg','RightUpperLeg','LeftLowerLeg','RightLowerLeg','LeftFoot','RightFoot'])p.jellyNodes[n]=model.getObjectByName(n);model.traverse(o=>{if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){m.transparent=false;m.opacity=1;m.depthWrite=true;m.needsUpdate=true}}});
  for(const name of ['Hips','Spine','Chest','Neck','Head','LeftUpperArm','LeftLowerArm','LeftHand','RightUpperArm','RightLowerArm','RightHand','LeftUpperLeg','LeftLowerLeg','LeftFoot','RightUpperLeg','RightLowerLeg','RightFoot'])p.skeletonBones[name]=model.getObjectByName(name);
  p.skeletonMixer=new THREE.AnimationMixer(model);p.skeletonActions={};p.skeletonAnim='';p.animationRagdoll=false;p.skeletonRestPose={};
- scene.add(model);for(const part of p.rigMeshes)part.mesh.visible=false;
- syncSkeletonVisual(p);
+ scene.add(model);for(const part of p.rigMeshes)if(part?.mesh)part.mesh.visible=false;
+ // The old physics-to-bone synchronizer expects removed ragdoll bodies; the visual rig is now driven directly from the upright body.
+ updateSkeletonVisual(p,0);
 }
 function playCharacterAnimation(p,name,dt){
  if(!p?.skeletonMixer||!p.skeletonActions)return;
@@ -168,7 +173,7 @@ function playCharacterAnimation(p,name,dt){
  }
  p.skeletonMixer.update(Math.max(0,Math.min(dt||0,.05)));
 }
-function updateSkeletonVisual(p,dt){if(!p?.skeletonRoot)return;const root=p.skeletonRoot,n=p.jellyNodes||{},forward=p.body.quaternion.vmult(v(0,0,-1));root.position.set(p.body.position.x,p.body.position.y-.07,p.body.position.z);root.rotation.set(0,Math.atan2(-forward.x,-forward.z),0);root.scale.set(1,1,1);const speed=Math.hypot(p.body.velocity.x,p.body.velocity.z),run=Math.min(1,speed/4.2),phase=(p.jellyPhase=(p.jellyPhase||0)+Math.max(0,dt||0)*(speed>.25?9:2)),swing=Math.sin(phase)*run*.42;if(n.LeftUpperLeg)n.LeftUpperLeg.rotation.x=swing;if(n.RightUpperLeg)n.RightUpperLeg.rotation.x=-swing;if(n.LeftLowerLeg)n.LeftLowerLeg.rotation.x=Math.max(0,-swing)*.7;if(n.RightLowerLeg)n.RightLowerLeg.rotation.x=Math.max(0,swing)*.7;if(n.LeftUpperArm)n.LeftUpperArm.rotation.x=-swing*.65;if(n.RightUpperArm)n.RightUpperArm.rotation.x=swing*.65;if(n.LeftLowerArm)n.LeftLowerArm.rotation.x=-.12;if(n.RightLowerArm)n.RightLowerArm.rotation.x=-.12;}
+function updateSkeletonVisual(p,dt){if(!p?.skeletonRoot||!p.body?.quaternion||!p.body?.velocity||!p.body?.position)return;const root=p.skeletonRoot,n=p.jellyNodes||{},forward=p.body.quaternion.vmult(v(0,0,-1));root.position.set(p.body.position.x,p.body.position.y-.07,p.body.position.z);root.rotation.set(0,Math.atan2(-forward.x,-forward.z),0);root.scale.set(1,1,1);const speed=Math.hypot(p.body.velocity.x,p.body.velocity.z),run=Math.min(1,speed/4.2),phase=(p.jellyPhase=(p.jellyPhase||0)+Math.max(0,dt||0)*(speed>.25?9:2)),swing=Math.sin(phase)*run*.42;if(n.LeftUpperLeg)n.LeftUpperLeg.rotation.x=swing;if(n.RightUpperLeg)n.RightUpperLeg.rotation.x=-swing;if(n.LeftLowerLeg)n.LeftLowerLeg.rotation.x=Math.max(0,-swing)*.7;if(n.RightLowerLeg)n.RightLowerLeg.rotation.x=Math.max(0,swing)*.7;if(n.LeftUpperArm)n.LeftUpperArm.rotation.x=-swing*.65;if(n.RightUpperArm)n.RightUpperArm.rotation.x=swing*.65;if(n.LeftLowerArm)n.LeftLowerArm.rotation.x=-.12;if(n.RightLowerArm)n.RightLowerArm.rotation.x=-.12;}
 function say(t){/* no floating tutorial/event text during chaotic fights */$('toast').style.display='none'}
 function log(t){const box=$('chatlog');const d=document.createElement('div');d.textContent=t;box.append(d);while(box.childElementCount>80)box.firstElementChild.remove();box.scrollTop=box.scrollHeight}
 function mat(color,rough=.8){return new THREE.MeshStandardMaterial({color,roughness:rough})}
