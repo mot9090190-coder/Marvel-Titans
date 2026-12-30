@@ -33,6 +33,27 @@ try {
     return bots.length >= 3 && bots.every(bot => bot.aiTicks > 0);
   }, null, { timeout: 10000 });
 
+  await page.evaluate(() => window.__FUZZY_QA__.freezeBots());
+  const playerStart = await page.evaluate(() => window.__FUZZY_QA__.state());
+  await page.evaluate(() => window.__FUZZY_QA__.setMove(0, 1));
+  await page.waitForTimeout(1100);
+  await page.evaluate(() => window.__FUZZY_QA__.setMove(0, 0));
+  const playerMoved = await page.evaluate(() => window.__FUZZY_QA__.state());
+  if (Math.hypot(playerMoved.x - playerStart.x, playerMoved.z - playerStart.z) < 1.0) {
+    throw new Error('Player movement failed: ' + JSON.stringify({start: playerStart, end: playerMoved}));
+  }
+
+  await page.evaluate(() => window.__FUZZY_QA__.unfreezeBots());
+  const botsBefore = await page.evaluate(() => window.__FUZZY_QA__.state().bots);
+  await page.waitForTimeout(1100);
+  const botsAfter = await page.evaluate(() => window.__FUZZY_QA__.state().bots);
+  const botMoved = botsAfter.some(bot => {
+    const before = botsBefore.find(item => item.id === bot.id);
+    return before && Math.hypot(bot.x - before.x, bot.z - before.z) > 0.35;
+  });
+  if (!botMoved) throw new Error('NPC movement failed: ' + JSON.stringify({before: botsBefore, after: botsAfter}));
+  await page.evaluate(() => window.__FUZZY_QA__.freezeBots());
+
   await page.evaluate(() => window.__FUZZY_QA__.forceDown());
   await page.waitForFunction(() => {
     const s = window.__FUZZY_QA__?.state();
