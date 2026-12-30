@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "express": "^4.21.2",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "three": "^0.160.0",
+    "cannon-es": "^0.20.0"
   }
 }
