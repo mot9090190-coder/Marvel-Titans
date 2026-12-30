@@ -299,7 +299,7 @@ function syncPlayers(dt){for(const p of players){for(const part of p.rigMeshes){
 function removePlayerRig(p){if(!p)return;if(remoteGrabs.has(p.id)){world.removeConstraint(remoteGrabs.get(p.id));remoteGrabs.delete(p.id)}if(remotePlayerGrabs.has(p.id)){world.removeConstraint(remotePlayerGrabs.get(p.id));remotePlayerGrabs.delete(p.id)}for(const [id,c] of remotePlayerGrabs)if(c.bodyA===p.body||c.bodyB===p.body){world.removeConstraint(c);remotePlayerGrabs.delete(id)}if(p===localPlayer){for(const c of remotePlayerGrabs.values())world.removeConstraint(c);remotePlayerGrabs.clear()}if(grabbed&&(grabbed.owner===p||(p.rigBodies||[]).includes(grabbed.body)))releaseGrab();for(const c of p.constraints||[])world.removeConstraint(c);for(const b of p.rigBodies||[p.body,p.headB])world.removeBody(b);for(const part of p.rigMeshes||[])scene.remove(part.mesh);if(p.skeletonRoot)scene.remove(p.skeletonRoot);scene.remove(p.root);}
 function animateLocomotion(p,dx,dz,dt,intensity=1){
  if(!p?.alive||p.isRecovering)return;
- const speed=Math.hypot(dx,dz);p.moveAmount=Math.max(p.moveAmount||0,Math.min(1,speed));p.walkPhase=(p.walkPhase||0)+dt*(intensity>1?11:8);
+ const speed=Math.hypot(dx,dz);p.moveAmount=Math.min(1,speed);p.walkPhase=(p.walkPhase||0)+dt*(intensity>1?11:8);
  const swing=Math.sin(p.walkPhase)*Math.min(1,speed)*intensity;
  p.hipMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(3.8);m.setMotorSpeed((i===0?1:-1)*swing*.72)});
  p.legMotors.forEach((m,i)=>{m.enableMotor();m.setMotorMaxForce(2.8);m.setMotorSpeed((i===0?1:-1)*swing*.9)});
